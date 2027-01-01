@@ -8,8 +8,8 @@
 // aggregate counts only (no company, no URL).
 //
 // If /api/data is unreachable, the empty snapshot in data-fallback.json is
-// used and the UI says so honestly. Personal notes/status/login remain a
-// local simulation in this browser (see README).
+// used and the UI says so honestly. Login is real OAuth and personal
+// notes/status sync to the signed-in account via /api/profile.
 
 const hubBase = location.origin
 const attribution = 'Timtamz Bounty Tracker · https://timtamz-bounty-tracker.vercel.app'

@@ -1,4 +1,4 @@
-# Launch order — Explore and itskeiko last
+# Launch order — Explore and the legacy site last
 
 Nothing in this document has been executed yet. It records the safe order
 so the old tracker is never switched off before the new one is proven.
@@ -13,14 +13,15 @@ so the old tracker is never switched off before the new one is proven.
    becomes active on the default branch, then confirm at least one
    screening run opens a review PR (or reports no changes) without
    touching production.
-4. Connect the real login backend (see `docs/SUPABASE-SETUP.md`) or
-   explicitly accept launching with the labeled local demo.
-5. Only then replace the itskeiko card/detail in Explore with Bounty
+4. Finish the login/KV console configuration (see
+   `docs/AUTH-KV-MIGRATION.md`) and verify sign-in, account isolation
+   and logout in production.
+5. Only then replace the legacy card/detail in Explore with Bounty
    Tracker: visit link to the production domain, source link to the
    public website repository.
 6. Only after Explore points at the verified production site, shut down
-   the itskeiko website. Keep its repository/data until the owner says
+   the legacy website. Keep its repository/data until the owner says
    otherwise; migration attribution stays in the private data repository.
 
-Do not reorder steps 5 and 6, and do not shut down itskeiko while
+Do not reorder steps 5 and 6, and do not shut down the legacy site while
 screening or production verification is still unproven.

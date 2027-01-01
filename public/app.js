@@ -33,11 +33,11 @@ const find=id=>rows.find(r=>r.id===id)
 const visible=rows.filter(r=>!r.hidden)
 function toast(s){$('toast').textContent=s;clearTimeout(timer);timer=setTimeout(()=>$('toast').textContent='',3500)}
 const states=['Unseen','Researching','In progress','Reported','Paid','Skipped']
-const users={github:'tamz-dev',google:'luna-blue',twitter:'sky-ink'}
-const providers={github:'GitHub',google:'Google',twitter:'X (Twitter)'}
+const providers={google:'Google',github:'GitHub',twitter:'X'}
 const empty=()=>({entries:{},history:[],favorite:null})
-const memory={}
+let account=null,profileVersion=0,syncing=false,syncDirty=false,syncSuppressed=false,sessionBinding='',sessionExpiresAt=0,syncPaused=false,conflictServer=null
 let user='',profile=empty(),notes=profile.entries,tab='All Programs',timer,dash=false
+const displayName=()=>account?.name||account?.username||''
 const personal=r=>notes[r.id]?.status||states[0]
 const badge=(s,c)=>'<span class="tag '+c+'">'+s+'</span>'
 const logo=r=>'<span class="logo" style="--tile:'+r.color+'">'+icon(r.logo,24)+'</span>'
@@ -143,8 +143,10 @@ document.addEventListener('click',e=>{
 $('search').oninput=()=>{clearTimeout(searchJob);searchJob=setTimeout(()=>{pageLimit=8;drawList()},130)}
 $('reset').onclick=()=>go(tab)
 ;[...filters,$('sort')].forEach(x=>x.onchange=()=>{pageLimit=8;drawList()})
-// Local UI simulation only. Neither account is authenticated. Never use real secrets here.
-const storageKey=()=> 'timtamz.notebook.v2.'+user
+// Real OAuth accounts: the session cookie is HttpOnly and the profile
+// document syncs to the account via /api/profile (KV). Nothing personal
+// is kept in localStorage, so switching accounts cannot leak the
+// previous account's notebook into the next one.
 const escapeText=s=>s.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;')
 const dateText=v=>new Date(v).toLocaleString('en-US',{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})
 function validateProfile(p){
@@ -155,29 +157,84 @@ function validateProfile(p){
  Array.isArray(p.history)&&p.history.every(h=>h&&ok(h.id)&&states.includes(h.from)&&states.includes(h.to)&&Number.isFinite(h.at))&&
  (f===null||f&&Array.isArray(f.filters)&&f.filters.length===6&&f.filters.every((v,i)=>[...filters[i].options].some(o=>o.value===v))&&[...$('sort').options].some(o=>o.value===f.sort))
 }
-function activate(id){
+function clearLocalAccountState(){
+ try{for(const k of Object.keys(localStorage))if(k.startsWith('timtamz.notebook.')&&k!=='timtamz.notebook.guest.ui')localStorage.removeItem(k)}catch{}
+ try{sessionStorage.removeItem('tt-notebook-session')}catch{}
+}
+function activate(nextAccount,serverProfile,version){
+ syncSuppressed=true
  resetExperience()
  resetPlanner()
  const previous={...prefs()}
- user=id
- conflicted=false;baseline=null
+ clearLocalAccountState()
+ account=nextAccount||null
+ if(!account){sessionBinding='';sessionExpiresAt=0;syncPaused=false;conflictServer=null}
+ user=account?account.provider+':'+account.id:''
  profile=empty()
+ profileVersion=Number.isInteger(version)?version:0
+ if(account&&serverProfile&&validateProfile(serverProfile))profile=serverProfile
  if(!user)loadGuestView()
- if(user)try{
- const raw=baseline=localStorage.getItem(storageKey())
- if(raw){const p=JSON.parse(raw);if(!validateProfile(p))throw Error();profile=p}
- }catch{if(baseline)conflicted=true;profile=memory[user]||empty();toast('Local storage unavailable or invalid. Use Export My Data.')}
- if(user&&!profile.prefs){profile.prefs=previous;persist()}
+ if(user&&!profile.prefs)profile.prefs=previous
  notes=profile.entries
- try{sessionStorage.setItem('tt-notebook-session',user)}catch{}
+ syncSuppressed=false
+ syncState(user?'Synced':'Notebook')
+}
+setInterval(()=>{if(user&&sessionExpiresAt&&Date.now()>=sessionExpiresAt){activate(null);render();toast('Your session ended. Sign in again.')}},60000)
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&user&&sessionExpiresAt&&Date.now()>=sessionExpiresAt){activate(null);render();toast('Your session ended. Sign in again.')}})
+async function initSession(){
+ const params=new URLSearchParams(location.search)
+ if(params.get('auth')==='failed'){toast('Sign-in failed. Please try again.');history.replaceState(null,'',location.pathname)}
+ try{
+ const me=await (await fetch('/api/auth/me',{headers:{Accept:'application/json'}})).json()
+ if(!me.user)return
+ sessionBinding=me.binding||'';sessionExpiresAt=me.expiresAt||0
+ let server=null
+ try{const res=await fetch('/api/profile',{headers:{'X-Timtamz-Session':sessionBinding}});if(res.ok)server=await res.json()}catch{}
+ activate(me.user,server?.profile,server?.version)
+ render();localize();paintDock()
+ if(server===null)toast('Signed in, but your saved profile could not be loaded.')
+ }catch{}
+}
+function putProfile(doc,expectedVersion){
+ const body=JSON.stringify({expectedVersion,profile:doc})
+ return fetch('/api/profile',{method:'PUT',headers:{'Content-Type':'application/json','X-Timtamz-Session':sessionBinding},body,keepalive:body.length<60000})
+}
+async function syncProfile(){
+ if(!user||syncSuppressed||syncPaused)return
+ if(syncing){syncDirty=true;return}
+ syncing=true;syncDirty=false
+ const owner=user
+ syncState('Saving\u2026')
+ try{
+ let res=await putProfile(profile,profileVersion)
+ if(res.status===409){
+ conflictServer=await res.json()
+ if(owner!==user)return
+ syncPaused=true;syncState('Conflict');conflict();return
+ }
+ if(owner!==user)return
+ if(res.ok){profileVersion=(await res.json()).version;syncState('Saved')}
+ else if(res.status===401){syncState('Signed out');toast('Your session ended. Sign in again to keep saving.')}
+ else{syncState('Not saved');toast('Could not save to your account. Export My Data as a backup.')}
+ }catch{if(owner===user){syncState('Not saved');toast('Could not save to your account. Check your connection.')}}
+ finally{syncing=false;if(syncDirty&&user)syncProfile()}
+}
+function persist(){
+ clearTimeout(writeJob);writeJob=null
+ if(!user)return
+ syncProfile()
+}
+async function deleteProfileData(){
+ const res=await fetch('/api/profile',{method:'DELETE',headers:{'Content-Type':'application/json','X-Timtamz-Session':sessionBinding},body:JSON.stringify({expectedVersion:profileVersion})})
+ if(!res.ok)throw Error()
+ profileVersion=(await res.json()).version
+ syncSuppressed=true;resetExperience();syncSuppressed=false
+ profile=empty();notes=profile.entries
+ clearLocalAccountState();render();toast('Your profile data was deleted.')
 }
 function store(){
  if(!user)return
- clearTimeout(writeJob);writeJob=null
- memory[user]=profile
- try{if(writeLocal())toast('Saved to '+users[user])}
- catch{syncState('Session only');toast('Session only. Export before closing.')}
- render()
+ persist();render()
 }
 function update(r,status,note,saved,quiet=false){
  if(!user||r.hidden)return
@@ -188,15 +245,24 @@ function update(r,status,note,saved,quiet=false){
  if(quiet){queueWrite();return}
  store()
 }
-const avatar=()=>'<span class="avatar '+user+'">'+users[user][0].toUpperCase()+'</span>'
-function login(after){
- show('<div class="signin"><div class="line">'+icon('book')+' Timtamz</div><h2>Sign in to your notebook</h2><p>Keep your saved programs, notes and progress together.</p><button class="provider" id="github"><img width="22" height="22" src="assets/github.svg" alt=""><span>Continue with GitHub</span></button><button class="provider" id="google"><img width="22" height="22" src="assets/google.svg" alt=""><span>Continue with Google</span></button><button class="provider" id="twitter"><img width="22" height="22" src="assets/x.svg" alt=""><span>Continue with X (Twitter)</span></button><div class="alert"><strong>Local simulation only</strong><br>Each option opens a separate profile in this browser. No real account is connected yet.</div><button id="guest">Continue as guest</button></div>')
+const avatar=()=>account?.avatar&&account.avatar.startsWith('https://')?'<img class="avatar" src="'+escapeText(account.avatar).replaceAll('"','&quot;')+'" alt="">':'<span class="avatar '+escapeText(account?.provider||'')+'">'+escapeText((displayName()[0]||'?').toUpperCase())+'</span>'
+function login(){
+ const legalLang=typeof prefs==='function'?prefs().lang:'en'
+ show('<div class="signin"><div class="line">'+icon('book')+' Timtamz Bounty Tracker</div><h2>Sign in</h2><p>Public profile only. We only read your public profile (name & avatar). No email, no posting, nothing else.</p><p class="legalLinks">Keep your saved programs, notes and progress together, synced to your account. <a href="/privacy?lang='+legalLang+'">Privacy Policy</a> · <a href="/terms?lang='+legalLang+'">Terms of Service</a></p><button class="provider" id="google"><img width="22" height="22" src="assets/google.svg" alt=""><span>Continue with Google</span></button><button class="provider" id="github"><img width="22" height="22" src="assets/github.svg" alt=""><span>Continue with GitHub</span></button><button class="provider" id="twitter"><img width="22" height="22" src="assets/x.svg" alt=""><span>Continue with X</span></button><button id="guest">Continue as guest</button></div>')
  dialog.className='login'
  $('guest').onclick=()=>dialog.close()
- for(const id in users)$(id).onclick=()=>{
- dialog.close();activate(id);render();if(tool)openTool(tool);toast('Signed in as '+users[id]+' · simulation')
- if(after)after()
- }
+ for(const id in providers)$(id).onclick=()=>{location.href='/auth/'+id}
+}
+async function revokeAllDevices(){
+ if(!confirm('Sign out on all devices?'))return
+ const res=await fetch('/api/auth/sessions/revoke-all',{method:'POST'})
+ if(!res.ok){toast('Could not sign out all devices.');return}
+ activate(null);go('All Programs');toast('Signed out on all devices')
+}
+async function signOut(){
+ try{await syncProfile()}catch{}
+ try{const res=await fetch('/api/auth/logout',{method:'POST'});if(!res.ok)throw Error()}catch{toast('Sign-out failed. Try again.');return}
+ activate(null);$('inside').innerHTML='';go('All Programs');window.scrollTo(0,0);toast('Signed out')
 }
 function dashboard(page=0){
  leavePage()
@@ -210,42 +276,41 @@ function drawDashboard(){
  const next=visible.filter(r=>r.status==='Active'&&!states.slice(3).includes(personal(r))).sort((a,b)=>Number(!!notes[b.id]?.saved)-Number(!!notes[a.id]?.saved)||byScore(a,b))[0]
  const item=(r,text,raw=false)=>'<button data-open="'+r.id+'" class="entry">'+logo(r)+'<span><b>'+r.name+'</b><small '+(raw?'translate="no"':'')+'>'+escapeText(text)+'</small></span>'+icon('right')+'</button>'
  const events=profile.history.filter(h=>find(h.id)).map(h=>item(find(h.id),h.from+' → '+h.to+' · '+dateText(h.at))).join('')
- $('dashboard').innerHTML='<div class="dashhead"><div><p class="line">'+users[user]+'</p><h1>My Dashboard</h1></div><button data-go="All Programs">Back to tracker '+icon('arrow')+'</button></div>'+
+ $('dashboard').innerHTML='<div class="dashhead"><div><p class="line" translate="no">'+escapeText(displayName())+'</p><h1>My Dashboard</h1></div><button data-go="All Programs">Back to tracker '+icon('arrow')+'</button></div>'+
  '<article class="summary">'+states.map(s=>'<div><strong>'+visible.filter(r=>personal(r)===s).length+'</strong>'+s+'</div>').join('')+'</article>'+
  '<div class="board"><article class="target"><h3>My next target</h3><p>Saved first, then policy score. Active programs only. Reported, paid and skipped entries stay out.</p>'+(next?item(next,personal(next)+' · '+next.score+'/100 · '+(notes[next.id]?.saved?'Saved':'Suggested')):'All caught up.')+'</article>'+
  '<article><h3>Favorite view</h3>'+(profile.favorite?'<p>'+[...profile.favorite.filters,profile.favorite.sort].filter(Boolean).map(escapeText).join(' · ')+'</p><button id="applyDash">Apply to tracker</button>':'Choose filters in the tracker and select Save view.')+'</article>'+
  '<article><h3>Saved programs · '+saved.length+'</h3>'+(saved.map(r=>item(r,personal(r))).join('')||'Use the bookmark to save a program.')+'</article>'+
  '<article><h3>Latest notes</h3>'+(recent.slice(0,5).map(r=>item(r,notes[r.id].note,true)).join('')||'Open a program to write your first note.')+'</article>'+
  '<article><h3>Status history</h3>'+(events||'Your status changes will appear here.')+'</article>'+
- '<article><h3>Data controls</h3><p>Your data is stored only in this browser for now. JSON backups are unencrypted.</p><div class="actions"><button id="download">Export My Data</button><button id="restore">Import backup</button><button id="erase">Delete My Data</button></div></article></div>'
+ '<article><h3>Data controls</h3><p>Your data syncs to your Timtamz Bounty Tracker account. JSON backups are unencrypted.</p><div class="actions"><button id="download">Export My Data</button><button id="restore">Import backup</button><button id="erase">Delete My Data</button></div></article></div>'
  $('dashboard').querySelector('.board').insertAdjacentHTML('beforeend',workSummary())
  mountPlanner()
  if($('applyDash'))$('applyDash').onclick=apply
  $('download').onclick=download
  $('restore').onclick=restore
- $('erase').onclick=()=>{
- if(!confirm('Permanently clear '+users[user]+' data in this browser?'))return
- if(conflicted)return conflict();resetExperience();try{localStorage.removeItem(storageKey())}catch{toast('Browser blocked deletion. Check storage settings.');return}
- delete memory[user];profile=empty();notes=profile.entries;render();toast('This profile was cleared.')
+ $('erase').onclick=async()=>{
+ if(!confirm('Permanently delete your profile data from your account?'))return
+ try{await deleteProfileData()}catch{toast('Could not delete your profile data. Try again.')}
  }
 }
 function download(){
  const a=document.createElement('a')
- a.href=URL.createObjectURL(new Blob([JSON.stringify({version:2,account:users[user],profile},null,2)],{type:'application/json'}))
- a.download='Timtamz-'+users[user]+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)
+ a.href=URL.createObjectURL(new Blob([JSON.stringify({version:3,account:displayName(),owner:account?{provider:account.provider,id:account.id}:null,provider:account?.provider,profile,server:conflictServer},null,2)],{type:'application/json'}))
+ a.download='Timtamz-'+(account?.username||'profile').replace(/[^a-z0-9_-]/gi,'-')+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)
 }
 function restore(){
- show('<h2>Import backup</h2><p>Choose a version 2 backup for '+users[user]+'. This replaces the current profile.</p><label class="filePicker"><span>Choose file</span><input type="file" id="file" accept=".json"></label><p id="error" role="alert"></p>')
+ show('<h2>Import backup</h2><p>Choose a version 3 backup from this account. This replaces the current profile.</p><label class="filePicker"><span>Choose file</span><input type="file" id="file" accept=".json"></label><p id="error" role="alert"></p>')
  $('file').onchange=async e=>{
  try{
  const file=e.target.files[0]
  if(!file||file.size>12000000)throw Error()
  const data=JSON.parse(await file.text())
- if(!dialog.open||data.version!==2||data.account!==users[user]||!validateProfile(data.profile))throw Error()
- if(confirm('Replace all entries, preferences and history for '+users[user]+'?')){
+ if(!dialog.open||![2,3].includes(data.version)||!validateProfile(data.profile)||(data.version===3&&(!account||data.owner?.provider!==account.provider||String(data.owner?.id)!==String(account.id)))||(data.version===2&&account&&data.provider&&data.provider!==account.provider))throw Error()
+ if(confirm('Replace all entries, preferences and history with the backup'+(data.account?' from '+data.account:'')+'?')){
  resetExperience();profile=data.profile;notes=profile.entries;dialog.close();store()
  }
- }catch{$('error').textContent='Invalid file or different account. No data changed.'}
+ }catch{$('error').textContent='Invalid file. No data changed.'}
  }
 }
 function apply(){
@@ -259,9 +324,9 @@ function accountUI(){
  paintDock()
  refreshHeader()
  syncTabs()
- $('account').innerHTML=user?avatar()+'<b>'+users[user]+'</b>'+icon('down'):'Sign in '+icon('arrow',16)
+ $('account').innerHTML=user?avatar()+'<b translate="no">'+escapeText(displayName())+'</b>'+icon('down'):'Sign in '+icon('arrow',16)
  $('account').className=user?'logged':'paper'
- $('account').setAttribute('aria-label',user?'Account menu for '+users[user]:'Sign in')
+ $('account').setAttribute('aria-label',user?'Account menu for '+displayName():'Sign in')
  $('public').hidden=dash||!!tool||!!activePage
  $('dashboard').hidden=!dash
  $('dashboard').innerHTML=''
@@ -275,11 +340,9 @@ function accountUI(){
 }
 $('account').onclick=()=>{
  if(!user)return login()
- const items=[['grid','My Dashboard',dashboard],['save','Saved Programs',()=>go('Saved Programs')],['book','My Notes',()=>go('My Notes')],['box','Export My Data',download],['arrow','Sign Out',()=>{
- activate('');$('inside').innerHTML='';go('All Programs');window.scrollTo(0,0);toast('Signed out')
- }]]
- items.push(['eye','Watchlist',()=>dashboard(1)],['clock','Calendar',()=>dashboard(2)],['cash','Earnings',()=>dashboard(3)],['shield','Privacy Center',()=>dashboard(5)])
- show('<div class="pick">'+avatar()+'<h2>'+users[user]+'</h2></div><p>Local simulation · '+providers[user]+'</p>'+items.map(([i,label],n)=>'<button id="menu'+n+'">'+icon(i)+label+'</button>').join(''))
+ const items=[['grid','My Dashboard',dashboard],['save','Saved Programs',()=>go('Saved Programs')],['book','My Notes',()=>go('My Notes')],['box','Export My Data',download],['arrow','Sign Out',signOut]]
+ items.push(['eye','Watchlist',()=>dashboard(1)],['clock','Calendar',()=>dashboard(2)],['cash','Earnings',()=>dashboard(3)],['shield','Privacy Center',()=>dashboard(5)],['reset','Sign out all devices',revokeAllDevices])
+ show('<div class="pick">'+avatar()+'<h2 translate="no">'+escapeText(displayName())+'</h2></div><p>Timtamz Bounty Tracker · '+providers[account.provider]+'</p>'+items.map(([i,label],n)=>'<button id="menu'+n+'">'+icon(i)+label+'</button>').join(''))
  dialog.className='menu'
  items.forEach((item,i)=>$('menu'+i).onclick=()=>{dialog.close();item[2]()})
 }

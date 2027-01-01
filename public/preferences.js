@@ -125,17 +125,19 @@ Reported|Sudah dilaporkan
 Paid|Dibayar
 Skipped|Dilewati
 Sign in to your notebook|Masuk ke buku catatan
-Keep your saved programs, notes and progress together.|Simpan program, catatan, dan progres di satu tempat.
+Keep your saved programs, notes and progress together, synced to your account.|Simpan program, catatan, dan progres di satu tempat, tersinkron ke akunmu.
 Continue with GitHub|Lanjutkan dengan GitHub
 Continue with Google|Lanjutkan dengan Google
-Local simulation only|Hanya simulasi lokal
-Continue with X (Twitter)|Lanjutkan dengan X (Twitter)
-Each option opens a separate profile in this browser. No real account is connected yet.|Setiap pilihan membuka profil terpisah di browser ini. Belum ada akun asli yang terhubung.
+Continue with X|Lanjutkan dengan X
+Public profile only|Profil publik saja
+Privacy Policy|Kebijakan Privasi
+Terms of Service|Persyaratan Layanan
+We only read your public profile (name & avatar). No email, no posting, nothing else.|Kami hanya membaca profil publikmu (nama & avatar). Tanpa email, tanpa posting, tanpa yang lain.
+Sign out all devices|Keluar dari semua perangkat
 Continue as guest|Lanjut sebagai tamu
 My Dashboard|Dasbor Saya
 Saved Programs|Program Tersimpan
 Export My Data|Ekspor Data Saya
-Local simulation|Simulasi lokal
 Back to tracker|Kembali ke pelacak
 My next target|Target saya berikutnya
 Saved first, then policy score. Active samples only. Reported, paid and skipped entries stay out.|Program tersimpan diutamakan, lalu skor kebijakan. Hanya contoh aktif. Program yang dilaporkan, dibayar, atau dilewati tidak disertakan.
@@ -151,12 +153,12 @@ Open a program to write your first note.|Buka program untuk menulis catatan pert
 Status history|Riwayat status
 Your status changes will appear here.|Perubahan status akan muncul di sini.
 Data controls|Kelola data
-Your data is stored only in this browser for now. JSON backups are unencrypted.|Datamu tersimpan di browser ini saja untuk saat ini. Cadangan JSON tidak terenkripsi.
+Your data syncs to your Timtamz Bounty Tracker account. JSON backups are unencrypted.|Datamu tersinkron ke akun Timtamz Bounty Tracker. Cadangan JSON tidak terenkripsi.
 Import backup|Impor cadangan
 Delete My Data|Hapus Data Saya
-Choose a version 2 backup for|Pilih cadangan versi 2 untuk
+Choose a version 2 backup.|Pilih cadangan versi 2.
 This replaces the current profile.|Profil saat ini akan diganti.
-Invalid file or different account. No data changed.|File tidak valid atau akun berbeda. Data tidak berubah.
+Invalid file. No data changed.|File tidak valid. Data tidak berubah.
 Report workspace|Ruang kerja laporan
 Logged reports|Laporan tercatat
 Policy favorites|Kebijakan favorit
@@ -168,7 +170,7 @@ Guest|Tamu
 Sign in for personal data|Masuk untuk data pribadi
 Use fictional details only. No emails or reports are sent.|Gunakan data fiktif saja. Email dan laporan tidak dikirim.
 Your personal workspace|Ruang kerja pribadi
-Try this tool with a simulated profile. Drafts and reports stay in this browser.|Coba alat ini dengan profil simulasi. Draf dan laporan tetap di browser ini.
+Sign in to use this tool. Drafts and reports sync to your account.|Masuk untuk memakai alat ini. Draf dan laporan tersinkron ke akunmu.
 Sign in to continue|Masuk untuk melanjutkan
 Program contact|Kontak program
 Email address|Alamat email
@@ -272,16 +274,13 @@ Accepted|Disetujui
 Duplicate|Duplikat
 Informative|Informatif
 Declined|Ditolak
-Saved locally|Tersimpan lokal
-Saved to|Disimpan untuk
-Signed in as|Masuk sebagai
-simulation|simulasi
+Saved|Tersimpan
+Not saved|Belum tersimpan
 Signed out|Keluar
 Clear this entry? Status history will remain.|Hapus entri ini? Riwayat status tetap tersimpan.
-Permanently clear|Hapus permanen
-data in this browser?|data di browser ini?
-Replace all entries, preferences and history for|Ganti semua entri, preferensi, dan riwayat untuk
-This profile was cleared.|Data profil telah dihapus.
+Permanently delete your profile data from your account?|Hapus permanen data profil dari akunmu?
+Replace all entries, preferences and history with the backup|Ganti semua entri, preferensi, dan riwayat dengan cadangan
+Your profile data was deleted.|Data profilmu telah dihapus.
 Contact reviewed locally|Kontak diperiksa secara lokal
 Note is full.|Catatan penuh.
 Replace this program draft with an example?|Ganti draf program dengan contoh?
@@ -405,6 +404,7 @@ function refreshHeader(){
  if(tool===7&&$('review'))$('review').innerHTML=formatted(markdown()||'Your report preview will appear here.')
  }
  document.documentElement.lang=lang
+ document.querySelectorAll('footer a[href^="/privacy"],footer a[href^="/terms"]').forEach(a=>a.href=a.pathname+'?lang='+lang)
  document.documentElement.classList.toggle('dark',dark)
  const count=user?due().length+notices().filter(n=>!n.read).length:0
  if(count>Number($('bell').dataset.prev||0))motion($('bell'),'ring')
@@ -435,7 +435,7 @@ function notificationMenu(){
  return
  }
  const list=notices()
- show('<h2>Notifications</h2><p>Program updates · '+users[user]+'</p>'+list.map((n,i)=>{
+ show('<h2>Notifications</h2><p>Program updates · '+escapeText(displayName())+'</p>'+list.map((n,i)=>{
  const label={new:'New program',reward:'Reward updated',report:'Report updated'}[n.kind]
   const program=find(n.id)
   const change=changeLog.find(c=>c.slug===n.id&&c.type===n.kind)
@@ -452,7 +452,7 @@ function notificationMenu(){
  })
 }
 $('bell').onclick=notificationMenu
-try{const id=sessionStorage.getItem('tt-notebook-session');if(Object.hasOwn(users,id))activate(id)}catch{}
+initSession()
 render()
 localize()
 startV2()

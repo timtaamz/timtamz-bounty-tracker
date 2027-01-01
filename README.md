@@ -97,9 +97,7 @@ The Tools menu brings together the directory and seven research utilities.
 
 The public catalog and server-side data routes are implemented. The repository also contains personal workspace interfaces for notes, bookmarks, watchlists, reminders, drafts, report logs and dashboard views.
 
-**Real authentication and account-backed storage are not connected.** GitHub, Google and X sign-in must not be treated as working OAuth integrations, and cross-device sync, server-backed personal data and background notifications are not available as authenticated services. Account-dependent tools should not be relied on for confidential records or durable storage.
-
-The proposed account and data isolation architecture is documented in [BACKEND.md](BACKEND.md). It is a design reference, not an installed backend.
+**Real OAuth login and account-backed storage are implemented** (GitHub, Google and X; notebook profile synced to KV per account). They go live once the owner finishes the console configuration in [docs/AUTH-KV-MIGRATION.md](docs/AUTH-KV-MIGRATION.md); until the environment variables are set, sign-in answers "login is not configured". Background notifications are not available. Account-dependent tools should still not hold confidential records.
 
 ## Public routes and API
 
@@ -157,7 +155,7 @@ The program pages, RSS, llms.txt, API and MCP are based on the same public data 
 - Published contacts are not independently verified. Confirm the official reporting channel before sharing anything.
 - Hidden records, private evidence, internal notes, flag reasons and private target lists are excluded from public serialization. Flags expose anonymous entries and aggregate counts, not program identities.
 - Public API and MCP responses contain no personal workspace data. Private data access credentials stay on the server.
-- Personal workspace interfaces are not backed by real accounts or secure server-side storage. Avoid confidential report contents, credentials, personal information or other sensitive material.
+- Personal workspace data syncs to the signed-in account's KV profile, isolated per provider account. Still avoid confidential report contents, credentials, personal information or other sensitive material.
 - Drafting and copying report content do not send mail or submit reports.
 
 ## Repository guide
@@ -209,6 +207,6 @@ The data maintenance workflow is separate from website development. Daily screen
 
 The animated notebook hero and Timtamz character are part of the owner's visual identity. The interface uses system font stacks; no font files are bundled in this repository.
 
-The initial program dataset was migrated from the owner's [itskeiko/selfhosted-bounty](https://github.com/itskeiko/selfhosted-bounty) snapshot into the Timtamz Bounty Tracker schema. Program facts and policy references belong to their respective sources, and the owner's dataset attribution is maintained separately with the private data.
+The initial program dataset was migrated from the owner's earlier tracker snapshot into the Timtamz Bounty Tracker schema. Program facts and policy references belong to their respective sources, and the owner's dataset attribution is maintained separately with the private data.
 
 The tracker credits Timtamz Bounty Tracker in public data responses. This repository does not contain a project-wide license file; no open-source license is asserted here.

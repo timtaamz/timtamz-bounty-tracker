@@ -106,14 +106,13 @@ function statistics(){
 }
 function privacy(){
  const q=planner()
- $('planner').innerHTML='<div class="notecards">'+panel('Privacy Center','<p>Profiles live in this browser only for now. Anyone using this browser can open them. Never enter confidential data.</p><label class="pref"><input type="checkbox" id="alerts" '+(q.alerts?'checked':'')+'>Reminder badges</label><label class="pref"><input type="checkbox" id="mask" '+(q.mask?'checked':'')+'>Hide earnings on dashboard</label>')+panel('Data controls','<p>Backups contain plain text. Deleting a profile clears this browser only. Sign-in is not connected to a real account yet.</p>'+actions(btn('Export My Data','getBackup')+btn('Import backup','loadBackup')+btn('Delete profile','forget')))+'</div>'
+ $('planner').innerHTML='<div class="notecards">'+panel('Privacy Center','<p>Your profile is stored on your Timtamz Bounty Tracker account and only opens with your sign-in. Never enter confidential data.</p><label class="pref"><input type="checkbox" id="alerts" '+(q.alerts?'checked':'')+'>Reminder badges</label><label class="pref"><input type="checkbox" id="mask" '+(q.mask?'checked':'')+'>Hide earnings on dashboard</label>')+panel('Data controls','<p>Backups contain plain text. Deleting your profile removes the copy stored on your account.</p>'+actions(btn('Export My Data','getBackup')+btn('Import backup','loadBackup')+btn('Delete profile','forget')))+'</div>'
  $('alerts').onchange=e=>{q.alerts=e.target.checked;persist();refreshHeader()}
  $('mask').onchange=e=>{q.mask=e.target.checked;persist()}
  $('getBackup').onclick=download;$('loadBackup').onclick=restore
- $('forget').onclick=()=>{
- if(!confirm(translateUI('Delete profile')+' · '+users[user]+'?'))return
- if(conflicted)return conflict();resetExperience();try{localStorage.removeItem(storageKey())}catch{return toast('Browser blocked deletion. Check storage settings.')}
- delete memory[user];activate('');$('inside').replaceChildren();go('All Programs');window.scrollTo(0,0);toast('This profile was cleared.')
+ $('forget').onclick=async()=>{
+ if(!confirm(translateUI('Delete profile')+' · '+displayName()+'?'))return
+ try{await deleteProfileData()}catch{toast('Could not delete your profile data. Try again.')}
  }
 }
 document.addEventListener('click',e=>{
@@ -189,8 +188,8 @@ Monthly payouts|Bayaran bulanan
 Payment history|Riwayat pembayaran
 Mark a report Paid to see payouts here.|Tandai laporan sebagai Dibayar untuk melihat bayaran di sini.
 Reply rate|Tingkat balasan
-Profiles live in this browser only for now. Anyone using this browser can open them. Never enter confidential data.|Profil tersimpan di browser ini saja untuk saat ini. Siapa pun yang memakai browser ini bisa membukanya. Jangan masukkan data rahasia.
+Your profile is stored on your Timtamz Bounty Tracker account and only opens with your sign-in. Never enter confidential data.|Profilmu tersimpan di akun Timtamz Bounty Tracker dan hanya terbuka dengan loginmu. Jangan masukkan data rahasia.
 Reminder badges|Lencana pengingat
 Hide earnings on dashboard|Sembunyikan penghasilan di dasbor
-Backups contain plain text. Deleting a profile clears this browser only. Sign-in is not connected to a real account yet.|Cadangan berupa teks biasa. Penghapusan profil hanya berlaku di browser ini. Opsi masuk simulasi tetap tersedia.
+Backups contain plain text. Deleting your profile removes the copy stored on your account.|Cadangan berupa teks biasa. Menghapus profil akan menghapus salinan yang tersimpan di akunmu.
 Delete profile|Hapus profil`.split('\n').map(x=>x.split('|'))

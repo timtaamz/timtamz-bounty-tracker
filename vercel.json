@@ -39,6 +39,14 @@
     {
       "destination": "/api/_program?slug=:slug",
       "source": "/program/:slug"
+    },
+    {
+      "destination": "/api/_privacy",
+      "source": "/privacy"
+    },
+    {
+      "destination": "/api/_terms",
+      "source": "/terms"
     }
   ]
 }

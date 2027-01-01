@@ -1,14 +1,14 @@
-# Production proposal · design only
+# Backend notes
 
-> Status: the public data layer described below is implemented in this
-> repository (`lib/data.js`, `lib/handler.js`): runtime read from the
-> private data repository, hidden/private stripping, caching, read-only
-> API/MCP. Real accounts, Supabase storage and per-user sync remain a
-> proposal only; the shipped sign-in is a labeled local simulation.
-> Prepared artifacts: `supabase/schema.sql` (RLS schema for `user_notes`,
-> `user_program_states`, `user_reports`), `docs/SUPABASE-SETUP.md`
-> (owner connection checklist), `docs/TOKEN-ROTATION.md`, and
-> `docs/LAUNCH-ORDER.md`. None of these connect a live backend.
+> Status: the public data layer is implemented in this repository
+> (`lib/data.js`, `lib/handler.js`): runtime read from the private data
+> repository, hidden/private stripping, caching, read-only API/MCP.
+> Real OAuth login (GitHub, Google, X) and per-account profile sync to
+> KV are implemented in `lib/auth.js` and `lib/kv.js`; they go live
+> after the owner console steps in `docs/AUTH-KV-MIGRATION.md`. The
+> Supabase design below (`supabase/schema.sql`,
+> `docs/SUPABASE-SETUP.md`) is a prepared alternative that is not
+> connected.
 
 ## Boundaries
 
@@ -53,7 +53,7 @@ No service is currently connected. Apply the same per-user RLS and ownership che
 
 Store the chosen locale (id or en) and color mode in owner-scoped preferences. Store notification receipts and private report events with the same owner isolation. Deduplicate program events using snapshot revision and event ID. Never disclose hidden programs or other users’ reports. Include preferences and receipts in export and deletion.
 
-X (Twitter) is a third local simulation only. Provider registration, production credentials and live OAuth testing remain pending for all providers.
+X (Twitter) login is implemented as OAuth 2.0 with PKCE alongside GitHub and Google (`lib/auth.js`). Provider console configuration and live OAuth verification remain owner steps; see `docs/AUTH-KV-MIGRATION.md`.
 
 ## Planner rollout
 
@@ -61,4 +61,4 @@ Use separate owner-scoped watch subscriptions, reminders and display preferences
 
 ## Future public routes
 
-Publish only verified public program fields from one versioned snapshot. Generate llms.txt, RSS and catalog responses together on refresh. Keep hidden records and personal data outside the public service. Validate input, enforce rate limits server-side across instances and use separate read-only credentials. Serve canonical program HTML only after replacing fictional examples and reviewing publication rights. Local hash navigation and simulated requests do not provision production routes.
+Publish only verified public program fields from one versioned snapshot. Generate llms.txt, RSS and catalog responses together on refresh. Keep hidden records and personal data outside the public service. Validate input, enforce rate limits server-side across instances and use separate read-only credentials. Serve canonical program HTML only after replacing fictional examples and reviewing publication rights. Local hash navigation and client-side requests do not provision production routes.
