@@ -246,6 +246,11 @@ test('HTTP routes', async () => {
   assert.match(rewritten, /Timtamz Bounty Tracker/);
   const rewrittenProgram = await fetch(`${base}/api/_program/acme-cloud`);
   assert.equal(rewrittenProgram.status, 200);
+  // Production rewrite shape: slug as query on a single-segment route.
+  const rewrittenQuery = await fetch(`${base}/api/_program?slug=acme-cloud`);
+  assert.equal(rewrittenQuery.status, 200);
+  assert.match(await rewrittenQuery.text(), /Acme Cloud/);
+  assert.equal((await fetch(`${base}/api/_program?slug=secret-hidden-co`)).status, 404);
 });
 
 test('HTTP MCP JSON-RPC', async () => {
