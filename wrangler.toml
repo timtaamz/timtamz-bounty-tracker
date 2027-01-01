@@ -15,8 +15,8 @@ TIMTAMZ_BASE_URL = "https://timtamz-bounty-tracker.pages.dev"
 # namespace id shown there. The id is not a secret.
 [[kv_namespaces]]
 binding = "TIMTAMZ_KV"
-id = "REPLACE_WITH_KV_NAMESPACE_ID"
-preview_id = "REPLACE_WITH_KV_NAMESPACE_ID"
+id = "cc4406c8d7d94c8780f3250a5dec56d3"
+preview_id = "cc4406c8d7d94c8780f3250a5dec56d3"
 
 # Secrets are set in the dashboard / wrangler, never committed:
 #   GITHUB_DATA_TOKEN            read-only private data repo token
