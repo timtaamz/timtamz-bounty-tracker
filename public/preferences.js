@@ -25,10 +25,8 @@ Account menu for|Menu akun
 Close|Tutup
 Notebook tools|Alat kerja
 Programs|Program
-Email checker|Pemeriksa email
 Lookup|Pencarian
 Markdown to Gmail|Markdown ke Gmail
-Bug bounty dork search|Pencarian dork bug bounty
 Toolbox|Kotak alat
 Report tracker|Pelacak laporan
 Report builder|Penyusun laporan
@@ -91,9 +89,7 @@ Data source|Sumber data
 Timtamz Bounty Tracker|Timtamz Bounty Tracker
 License|Lisensi
 Hidden from rankings and Next Target.|Tidak masuk peringkat atau Target Berikutnya.
-The snapshot includes 4 hidden active and 2 hidden paused records. Flags are unverified community reports. Only fictional examples appear below.|Ada 4 program aktif dan 2 program dijeda yang disembunyikan. Laporan komunitas belum diverifikasi. Di bawah ini hanya ada contoh fiktif.
 Added December 25–31, 2026|Ditambahkan 25–31 Desember 2026
-Sample changes to the maximum published reward (USD).|Contoh perubahan reward maksimum yang dipublikasikan (USD).
 Save a program to start your notebook.|Simpan program untuk memulai catatan.
 No matches. Try clearing the filters.|Tidak ada hasil. Coba atur ulang filter.
 All programs|Semua program
@@ -109,7 +105,6 @@ Tier|Tingkat
 Up to|Hingga
 Previous maximum|Maksimum sebelumnya
 Policy information score|Skor informasi kebijakan
-Based on sample policy completeness and recency. Does not indicate safety or authorization.|Berdasarkan kelengkapan dan kebaruan informasi contoh. Skor tidak menjamin keamanan atau izin.
 Sign in to add notes|Masuk untuk menulis catatan
 My notebook|Buku catatan saya
 Saved program|Program tersimpan
@@ -140,7 +135,6 @@ Saved Programs|Program Tersimpan
 Export My Data|Ekspor Data Saya
 Back to tracker|Kembali ke pelacak
 My next target|Target saya berikutnya
-Saved first, then policy score. Active samples only. Reported, paid and skipped entries stay out.|Program tersimpan diutamakan, lalu skor kebijakan. Hanya contoh aktif. Program yang dilaporkan, dibayar, atau dilewati tidak disertakan.
 Suggested|Disarankan
 All caught up.|Semua sudah ditinjau.
 Favorite view|Tampilan favorit
@@ -168,7 +162,6 @@ Report|Laporan
 Notebook|Buku catatan
 Guest|Tamu
 Sign in for personal data|Masuk untuk data pribadi
-Use fictional details only. No emails or reports are sent.|Gunakan data fiktif saja. Email dan laporan tidak dikirim.
 Your personal workspace|Ruang kerja pribadi
 Sign in to use this tool. Drafts and reports sync to your account.|Masuk untuk memakai alat ini. Draf dan laporan tersinkron ke akunmu.
 Sign in to continue|Masuk untuk melanjutkan
@@ -183,7 +176,6 @@ Looks valid|Format sesuai
 Invalid format|Format tidak valid
 Program domain|Domain program
 Cannot compare|Tidak bisa dibandingkan
-Matches sample|Sesuai contoh
 Different domain|Domain berbeda
 review|tinjau
 Mailbox|Kotak masuk
@@ -193,7 +185,6 @@ Policy query builder|Penyusun kueri kebijakan
 Company or domain|Perusahaan atau domain
 Company, scope or policy keyword|Perusahaan, scope, atau kata kunci kebijakan
 Policy filter|Filter kebijakan
-Searches the local sample catalog only. No external search.|Hanya mencari di katalog contoh lokal. Tidak ada pencarian eksternal.
 Save favorite|Simpan favorit
 Try a company name or domain. Hidden entries are excluded.|Coba nama perusahaan atau domain. Data tersembunyi tidak disertakan.
 All companies|Semua perusahaan
@@ -202,7 +193,6 @@ Published rewards|Reward dipublikasikan
 No KYC|Tanpa KYC
 Contact|Kontak
 Details|Detail
-No matching samples|Tidak ada contoh yang cocok
 Try another company or clear the policy filter.|Coba perusahaan lain atau atur ulang filter kebijakan.
 Remove|Hapus
 All|Semua
@@ -292,7 +282,6 @@ Invalid JSON. Text unchanged.|JSON tidak valid. Teks tidak berubah.
 Enter a report title.|Masukkan judul laporan.
 Enter the amount paid.|Masukkan nominal yang dibayar.
 Remove log entry? Personal status and history will stay unchanged.|Hapus entri laporan? Status pribadi dan riwayat tidak berubah.
-No remaining active samples. Update your notebook to revisit an entry.|Tidak ada contoh aktif tersisa. Perbarui catatan untuk meninjau ulang entri.
 New program|Program baru
 Reward updated|Reward berubah
 Report updated|Laporan diperbarui
@@ -347,6 +336,129 @@ function validPrefs(p){
 for(const [a,b] of plannerLabels)translations.set(a,b)
 for(const [a,b] of labelsV2)translations.set(a,b)
 for(const [a,b] of readerLabels)translations.set(a,b)
+for(const row of `Timtamz • Bounty Tracker|Timtamz • Bounty Tracker
+Bounty Tracker|Bounty Tracker
+Defined scope|Scope ditentukan
+Not-Defined|Tidak ditentukan
+Not defined|Tidak ditentukan
+day at snapshot|hari saat snapshot
+Pending sync|Menunggu sinkronisasi
+Last successful sync|Sinkronisasi terakhir berhasil
+Profile unavailable|Profil tidak tersedia
+Saving disabled. Your existing data has not been replaced.|Penyimpanan dinonaktifkan. Data lama tetap utuh.
+Pending changes|Perubahan tertunda
+Profile capacity|Kapasitas profil
+Active sessions|Sesi aktif
+Sync & Recovery Center|Pusat Sinkronisasi & Pemulihan
+Session expired. Export your changes.|Sesi kedaluwarsa. Ekspor perubahanmu.
+Leave without saving|Keluar tanpa menyimpan
+Unsaved changes will be lost if you leave without saving.|Perubahan yang belum disimpan akan hilang jika keluar tanpa menyimpan.
+Replace the latest server copy with these edits? Export both copies first.|Timpa versi server dengan perubahan ini? Ekspor kedua versi dahulu.
+Discard local edits and reload?|Buang perubahan lokal dan muat ulang?
+Sign out on all devices?|Keluar dari semua perangkat?
+Sign out all devices|Keluar dari semua perangkat
+Sign-out failed. Try again.|Gagal keluar. Coba lagi.
+Live data|Data langsung
+Update unavailable|Pembaruan tidak tersedia
+Cached data|Data tersimpan
+Retry|Coba lagi
+Currency|Mata uang
+visible paused|program dijeda yang tampil
+hidden paused|program dijeda tersembunyi
+Grouped by currency, highest first within each group. No conversion.|Dikelompokkan menurut mata uang, nilai tertinggi di tiap kelompok tampil dahulu. Tanpa konversi.
+Program data quality|Kualitas data program
+Contact Checker|Pemeriksa Kontak
+Contact type|Jenis kontak
+Policy Search|Pencarian Kebijakan
+Email or reporting URL|Email atau URL pelaporan
+Official policy|Kebijakan resmi
+Security policy page (likely)|Kemungkinan halaman kebijakan keamanan
+Official reporting form (likely)|Kemungkinan formulir pelaporan resmi
+Reporting URL|URL pelaporan
+Third-party contact|Kontak pihak ketiga
+Unlisted URL|URL tidak tercantum
+Matches policy host|Sesuai domain kebijakan
+Different host · review|Domain berbeda · periksa
+Generic mailbox|Kotak masuk umum
+Listed contact|Kontak tercantum
+Contact unavailable|Kontak tidak tersedia
+Not verified|Belum diverifikasi
+Status & payment history|Riwayat status dan pembayaran
+Check date order|Periksa urutan tanggal
+Keep sensitive details out of drafts. Nothing is sent automatically.|Hindari informasi sensitif di draf. Tidak ada pengiriman otomatis.
+Copy URL|Salin URL
+Copy JSON|Salin JSON
+Copied|Disalin
+Minimum reward filters USD only.|Batas minimum hanya untuk USD.
+day|hari
+Reset filters|Atur ulang filter
+Failed to load|Gagal memuat
+Privacy Center|Pusat Privasi
+Sign in to use this tool. Drafts and reports sync to your account.|Masuk untuk menggunakan alat ini. Draf dan laporan tersinkron ke akunmu.
+Searches the loaded public catalog only. No external search.|Hanya mencari dalam katalog publik yang dimuat. Tidak ada pencarian eksternal.
+Guest · Sign in for personal data|Tamu · Masuk untuk data pribadi
+Local syntax and domain comparison only. No DNS, mailbox or delivery check.|Hanya pemeriksaan format dan domain lokal. DNS, kotak masuk, dan pengiriman tidak diperiksa.
+Public profile only. We only read your public profile (name & avatar). No email, no posting, nothing else.|Kami hanya membaca profil publik (nama dan avatar). Tanpa akses email atau izin mengirim postingan.
+Keep your saved programs, notes and progress together, synced to your account.|Simpan program, catatan, dan progres dalam akunmu.
+Policy filter|Filter kebijakan
+Program contact|Kontak program
+Program domain|Domain program
+days|hari
+Your personal workspace|Ruang kerja pribadi
+Sign in to continue|Masuk untuk melanjutkan
+Choose a version 3 backup from this account. This replaces the current profile.|Pilih cadangan versi 3 dari akun ini. Profil saat ini akan diganti.
+Your profile is stored on your Timtamz Bounty Tracker account and only opens with your sign-in. Never enter confidential data.|Profil tersimpan di akun Timtamz Bounty Tracker dan hanya tersedia setelah masuk. Jangan masukkan data rahasia.
+Backups contain plain text. Deleting your profile removes the copy stored on your account.|Cadangan berupa teks biasa. Menghapus profil akan menghapus salinan di akunmu.
+Loading data…|Memuat data…
+Sign out on all devices|Keluar dari semua perangkat
+Show more|Tampilkan lainnya
+Sign-in failed. Please try again.|Gagal masuk. Coba lagi.
+Follow-up|Tindak lanjut
+Not saved|Belum tersimpan
+Yes|Ya
+No|Tidak`.split('\n'))translations.set(...row.split('|'))
+for(const item of `Server changed again. Export both copies first.|Versi server berubah lagi. Ekspor kedua salinan dahulu.
+Account changed. Export your local edits before reloading.|Akun berubah. Ekspor perubahan lokal sebelum memuat ulang.
+No matching programs|Tidak ada program yang cocok
+Try another company or clear the policy filter.|Cari perusahaan lain atau hapus filter kebijakan.
+Last 7 days at snapshot|7 hari terakhir saat snapshot
+Sync paused|Sinkronisasi dijeda
+Recover|Pulihkan
+Contact unavailable|Kontak tidak tersedia
+Public catalog|Katalog publik
+Profile capacity|Kapasitas profil
+Sign Out|Keluar
+Session expired|Sesi kedaluwarsa
+Sign in to use this tool.|Masuk untuk menggunakan alat ini.
+Back up your changes before switching accounts.|Cadangkan perubahan sebelum beralih akun.
+This profile changed on another device. Export your edits before reloading.|Profil berubah di perangkat lain. Ekspor perubahan sebelum memuat ulang.
+No address|Tidak ada alamat
+Date submitted|Tanggal dikirim
+Update unavailable|Pembaruan tidak tersedia
+Recent changes|Perubahan terbaru
+Sign-in failed. Please try again.|Gagal masuk. Silakan coba lagi.
+No data available|Data tidak tersedia
+Copied|Disalin
+Sign out|Keluar
+Save failed|Gagal menyimpan
+Sign out on all devices?|Keluar dari semua perangkat?
+Invalid file. No data changed.|Berkas tidak valid. Data tidak berubah.
+Program unavailable|Program tidak tersedia
+Compare programs|Bandingkan program
+Tools|Alat
+Not verified|Belum diverifikasi
+No program loaded|Program belum dimuat
+Sign in to add notes|Masuk untuk menulis catatan
+Profile|Profil
+Session expired. Sign in again to revoke other devices.|Sesi kedaluwarsa. Masuk lagi untuk mencabut sesi perangkat lain.
+Not ranked|Tidak masuk peringkat
+No earlier reward recorded.|Tidak ada reward sebelumnya.
+Payment date|Tanggal pembayaran
+Saved Programs|Program Tersimpan
+Export your edits before restoring.|Ekspor perubahan sebelum memulihkan.
+No changes yet.|Belum ada perubahan.
+No changes recorded yet.|Belum ada perubahan tercatat.
+Copy|Salin`.split('\n'))translations.set(...item.split('|'))
 const pattern=new RegExp('(?<![a-zA-Z0-9])(?:'+Array.from(translations.keys()).sort((a,b)=>b.length-a.length).map(s=>s.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')).join('|')+')(?![a-zA-Z0-9])','g')
 function translateUI(s){return prefs().lang==='id'?s.replace(pattern,m=>translations.get(m)):s}
 const original=new WeakMap()
@@ -387,8 +499,13 @@ Object.assign(paths,{
  globe:'M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0M3 12h18M12 3q-8 9 0 18 8-9 0-18',
  moon:'M21 14A9 9 0 0 1 10 3a9.2 9.2 0 1 0 11 11z'
 })
+const eventKey=c=>JSON.stringify([c.slug,c.type,c.date,c.before,c.after,c.currency])
 function notices(){
- return profile.notices??=changeLog.filter(c=>c.type==='new'||c.type==='reward').slice(0,3).map(c=>({kind:c.type,id:c.slug,read:false}))
+ const previous=profile.notices??=[]
+ const events=changeLog.filter(c=>c.type==='new'||c.type==='reward').slice(0,20)
+ const fresh=events.filter(c=>!previous.some(n=>n.event===eventKey(c)))
+ if(fresh.length)profile.notices=[...fresh.map(c=>({kind:c.type,id:c.slug,event:eventKey(c),read:false})),...previous].slice(0,50)
+ return profile.notices
 }
 function notifyReport(x){
  if(!user)return
@@ -398,6 +515,7 @@ function notifyReport(x){
 }
 function refreshHeader(){
  const {dark,lang}=prefs()
+ try{localStorage.setItem('tt.public.appearance',JSON.stringify({dark,lang}))}catch{}
  if(lastLanguage!==lang){
  lastLanguage=lang
  localize()
@@ -438,9 +556,9 @@ function notificationMenu(){
  show('<h2>Notifications</h2><p>Program updates · '+escapeText(displayName())+'</p>'+list.map((n,i)=>{
  const label={new:'New program',reward:'Reward updated',report:'Report updated'}[n.kind]
   const program=find(n.id)
-  const change=changeLog.find(c=>c.slug===n.id&&c.type===n.kind)
+  const change=changeLog.find(c=>c.slug===n.id&&c.type===n.kind&&(!n.event||n.event===eventKey(c)))
   const text=n.kind==='report'?n.reply+' · '+n.outcome:n.kind==='reward'&&change?moneyFmt(change.before,change.currency)+' → '+moneyFmt(change.after,change.currency):program?program.scope:''
- return '<button class="notice" data-notice="'+i+'" aria-pressed="'+(!n.read)+'">'+icon(({new:'star',reward:'up',report:'book'})[n.kind])+'<span><b>'+label+'</b><small>'+(program?program.name:n.id)+' · '+text+'</small><em>'+(n.read?'Read':'Unread')+'</em></span></button>'
+ return '<button class="notice" data-notice="'+i+'" aria-pressed="'+(!n.read)+'">'+icon(({new:'star',reward:'up',report:'book'})[n.kind])+'<span><b>'+label+'</b><small>'+(program?esc(program.name):'—')+' · '+text+'</small><em>'+(n.read?'Read':'Unread')+'</em></span></button>'
  }).join('')+'<button id="markAll">Mark all as read</button>')
  if(due().length)$('inside').querySelector('p').insertAdjacentHTML('afterend',deskBtn(2,'Reminders due · '+due().length))
  dialog.className='menu notices'
@@ -448,14 +566,38 @@ function notificationMenu(){
  document.querySelectorAll('[data-notice]').forEach(el=>el.onclick=()=>{
  const n=list[Number(el.dataset.notice)]
  n.read=true;persist();refreshHeader();dialog.close()
- if(n.kind==='report')openTool(6,n.id);else detail(find(n.id))
+ if(!find(n.id))return toast('Program unavailable');if(n.kind==='report')openTool(6,n.id);else detail(find(n.id))
  })
 }
 $('bell').onclick=notificationMenu
-initSession()
-render()
-localize()
-startV2()
-character()
-
-bootReader()
+async function startNotebook(){
+ $('boot').remove()
+ render();startV2();bootReader();character()
+ $('retryData').onclick=()=>location.reload()
+ addEventListener('online',paintData);addEventListener('offline',paintData)
+ paintData()
+ if(!visible.length){
+  blocked=true
+  $('groups').inert=true
+  $('filters').inert=true
+  $('collections').inert=true
+  $('search').disabled=true
+  $('reset').disabled=true
+  $('sort').disabled=true
+  $('totalRecords').textContent='—'
+  $('numbers').replaceChildren()
+  $('target').replaceChildren()
+  $('count').textContent='—'
+  $('list').innerHTML='<div role="alert">Update unavailable</div>'
+  $('account').onclick=loadError
+  localize()
+  return
+ }
+ const main=document.querySelector('main')
+ main.inert=true
+ try{await loadAccount()}catch{blocked=true;loadError()}finally{main.inert=false}
+ render();paintDock();localize()
+ if(!blocked)bootRoutes()
+ document.body.dataset.ready='true'
+}
+startNotebook()

@@ -1,9 +1,17 @@
 <!DOCTYPE html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<html lang="en"><head><base href="/">
+<meta id="robots" name="robots" content="index,follow">
+<meta name="description" content="Explore self-hosted bug bounty programs, published rewards and policy changes in the Timtamz notebook.">
+<link rel="canonical" href="https://timtamz-bounty-tracker.vercel.app/">
+<meta property="og:title" content="Timtamz Bounty Tracker">
+<meta property="og:description" content="Self-hosted bug bounty programs, tracked in one notebook.">
+<meta property="og:image" content="https://timtamz-bounty-tracker.vercel.app/assets/notebook.svg">
+<meta property="og:url" content="https://timtamz-bounty-tracker.vercel.app/">
+<meta name="twitter:card" content="summary_large_image"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Timtamz • Bounty Tracker</title>
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="style.css"></head>
-<body class="loading">
+<body class="loading"><aside id="boot" role="status">Timtamz Bounty Tracker <progress></progress></aside>
 <header><div class="brand"><svg width="36" height="40" viewBox="0 0 36 40" fill="none" stroke="#16365b" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="5" width="26" height="31" rx="4" fill="#357de3"/><path d="M3 11h7M3 18h7M3 25h7M3 31h7"/><path d="M21 5v15l4-3 4 3V5" fill="#ffe177"/><path d="M15 26h10M15 30h6" stroke="white"/></svg>Timtamz</div>
 <nav><button class="current" data-go="All Programs"><i data-i="grid"></i> Tracker</button><button data-go="My Notes"><i data-i="book"></i> My Notes <small id="noteCount">0</small></button></nav>
 <div class="controls"><button id="bell" aria-label="Notifications"></button><button id="language" aria-haspopup="dialog" aria-label="Language"></button><button id="theme"></button><button id="account"></button></div></header>
@@ -18,9 +26,9 @@
 <section id="directory">
 <div class="sections"><div id="tabs"></div><div id="favorites"></div></div>
 <div class="tools"><label class="search"><i data-i="search"></i><input id="search" placeholder="Search programs…" aria-label="Search programs"></label><div id="filters"></div>
-<button id="reset" title="Reset filters" aria-label="Reset filters"><i data-i="reset"></i></button>
+<button id="reset" title="Reset filters" aria-label="Reset filters"><i data-i="reset"></i> Reset filters</button>
 <label class="sort"><i data-i="sort"></i><select id="sort" aria-label="Sort programs"><option>Highest score</option><option>Newest first</option><option>Highest reward</option><option>Company A–Z</option><option>Last checked</option></select></label></div>
-<div id="collections"></div><div class="caption"><span id="count" aria-live="polite"></span><span class="sample" id="dataStatus">Loading data…</span><span class="hint">Snapshot totals above are from the original dataset.</span></div>
+<button id="retryData" hidden>Retry</button><div id="collections"></div><div class="caption"><span id="count" aria-live="polite"></span><span class="sample" role="status" id="dataStatus">Loading data…</span><span class="hint">Snapshot totals above are from the original dataset.</span></div>
 <div id="warning"></div><div id="list"></div><div id="more"></div></section>
 </div><footer><span>Timtamz • Bounty Tracker</span><span>Self-hosted bug bounty programs, tracked in one notebook.</span><nav><a href="/privacy">Privacy Policy</a> · <a href="/terms">Terms of Service</a></nav></footer>
 </main>

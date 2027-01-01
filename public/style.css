@@ -635,3 +635,24 @@ html[lang=id] #target .line{letter-spacing:0}
 .spec{white-space:pre-wrap;font:12px/1.8 monospace;overflow-wrap:anywhere;padding:12px;background:#497ab21c;border-radius:9px}
 
 .legalLinks{font-size:13px;color:#536781}.legalLinks a,footer a{color:var(--blue);font-weight:700}
+
+/* Keep notebook controls usable on small screens and zoomed desktop layouts. */
+#boot{padding:1rem;display:flex;align-items:center;flex-wrap:wrap;gap:1rem;color:var(--ink)}
+#boot progress{max-width:100%;accent-color:var(--blue)}
+#reset,#currency,#retryData{min-height:40px;width:auto;max-width:100%;white-space:normal}
+#currency{background:var(--paper);color:var(--ink);border:1px solid var(--ink);border-radius:9px;padding:6px}
+#deviceList{white-space:pre-line;overflow-wrap:anywhere}
+#http,#dataStatus{font-weight:700}
+:focus-visible{outline:3px solid #175cbe;outline-offset:3px}
+.dark :focus-visible{outline-color:#ffda52}
+dialog{max-width:calc(100vw - 16px);max-height:90dvh;overscroll-behavior:contain}
+#workspace,#surface,.columns>*,#dashboard,#planner,.pair>*,.controls,.actions>*{min-width:0;overflow-wrap:anywhere}
+#workspace :is(input,textarea,select),#inside :is(input,textarea,select){max-width:100%}
+#result{white-space:pre-wrap;overflow-wrap:anywhere;max-height:55vh;overflow:auto}
+@media(max-width:700px){
+ #currency{grid-column:1/-1;grid-row:6;width:100%}
+ #reset{padding:6px;line-height:1.3}
+ .pair,.actions,.strip,.readnav{flex-wrap:wrap}
+ dialog.menu,dialog.login{inset:auto 0 0;margin:0 auto;width:100%;max-width:100%;border-radius:18px 18px 0 0;padding-bottom:max(18px,env(safe-area-inset-bottom))}
+ input,textarea,select{font-size:16px}
+}

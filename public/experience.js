@@ -19,10 +19,10 @@ function syncState(s){
 }
 function queueWrite(){
  if(!user)return
- clearTimeout(writeJob);syncState('Saving…')
+ clearTimeout(writeJob);dirty()
  writeJob=setTimeout(flush,320)
 }
-function flush(){if(writeJob&&user){clearTimeout(writeJob);writeJob=null;persist()}}
+function flush(){if(writeJob&&user){clearTimeout(writeJob);writeJob=null;syncProfile()}}
 function resetExperience(){
  $("conflictBar")?.remove()
  flush();undoStack=[];redoStack=[];entrySession='';dirtyNote=false;saveLabel='Synced';clearTimeout(searchJob)
@@ -113,11 +113,11 @@ const categories=['Programs','Workspace','Reports','Dashboard','Account']
 const privateAction=fn=>()=>user?fn():login(fn)
 const runTool=i=>()=>openTool(i)
 const groups=[
- [['All Programs',runTool(0)],['Watchlist',privateAction(()=>dashboard(1))],['Compare programs',()=>explain(visible[0])],['Reward Changes',()=>go('Reward Changes')],['Recently Added',()=>go('Recently Added')],['Community Flags',()=>go('Community Flags')]],
+ [['All Programs',runTool(0)],['Watchlist',()=>dashboard(1)],['Compare programs',()=>explain(visible[0])],['Reward Changes',()=>go('Reward Changes')],['Recently Added',()=>go('Recently Added')],['Community Flags',()=>go('Community Flags')]],
  [['My Notes',()=>go('My Notes')],...[1,2,4,5].map(i=>[toolNames[i],runTool(i)]),['Recently viewed',privateAction(recent)]],
  [7,3,6].map(i=>[toolNames[i],runTool(i)]),
- deskNames.slice(0,5).map((name,i)=>[name,privateAction(()=>dashboard(i))]),
- [['My Dashboard',privateAction(()=>dashboard())],['Privacy Center',privateAction(()=>dashboard(5))],['Export My Data',privateAction(download)],['Trash',privateAction(trash)],['Settings',settings],['Quick tour',tour],['Sign in',()=>$('account').click()]]
+ deskNames.slice(0,5).map((name,i)=>[name,()=>dashboard(i)]),
+ [['Sync & Recovery Center',openRecovery],['My Dashboard',()=>dashboard()],['Privacy Center',()=>dashboard(5)],['Export My Data',privateAction(download)],['Trash',privateAction(trash)],['Settings',settings],['Quick tour',tour],['Sign in',()=>$('account').click()]]
 ]
 function quickList(){
  return [['Continue working',privateAction(resumeWork)],['New note',privateAction(()=>{detail(selected());$('note').focus()})],['Add reminder',privateAction(()=>reminder())],['Report builder',runTool(7)],['Report tracker',runTool(6)],['Undo',privateAction(()=>undo())],['Redo',privateAction(()=>undo(true))],['Trash',privateAction(trash)]]
@@ -170,7 +170,7 @@ function paintDock(){
  const i=dash?3:[3,6,7].includes(tool)?2:tool||tab==='My Notes'?1:0
  $('groups').style.setProperty('--position',i)
  Array.from($('groups').children).forEach((el,j)=>el.setAttribute('aria-pressed',i===j))
- $('vbar').innerHTML='<span class="sync"><i></i><span id="syncLabel">'+(user?saveLabel:'Notebook')+'</span></span>'+(user&&extras().last?btn('Continue working','continueBtn'):'')+btn('Quick tour','guide')+'<span class="network">'+(navigator.onLine?'Offline ready':'Offline')+'</span>'
+ $('vbar').innerHTML='<span class="sync"><i></i><span id="syncLabel" role="status" aria-live="polite">'+(user?saveLabel:'Notebook')+'</span></span>'+(user&&extras().last?btn('Continue working','continueBtn'):'')+btn('Quick tour','guide')+'<span class="network">'+(dataLabel())+'</span>'
  if($('continueBtn'))$('continueBtn').onclick=resumeWork
  $('guide').onclick=()=>tour()
 }
@@ -223,7 +223,7 @@ Continue working|Lanjutkan pekerjaan
 Recently viewed|Terakhir dilihat
 Open a program to start.|Buka program untuk memulai.
 Quick tour|Panduan singkat
-Offline ready|Siap offline
+Cached data|Data tersimpan
 Offline|Luring
 Synced|Tersinkron
 Session only|Hanya sesi ini
@@ -268,7 +268,7 @@ function conflict(){
  message.innerHTML='This profile changed on another device. Export your edits before reloading.'+actions(btn('Export My Data','rescue')+btn('Reload','refreshProfile'))
  $('dock').after(message)
  $('rescue').onclick=download
- $('refreshProfile').onclick=()=>location.reload()
+ $('refreshProfile').onclick=()=>{if(confirm('Discard local edits and reload?')){confirmed=revision;clearTimeout(writeJob);writeJob=null;location.reload()}}
  toast('This profile changed on another device. Export your edits before reloading.')
 }
 const portrait=document.querySelector('.doodle img')

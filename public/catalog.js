@@ -7,9 +7,7 @@
 // server; Community Flags rows below are anonymous placeholders built from
 // aggregate counts only (no company, no URL).
 //
-// If /api/data is unreachable, the empty snapshot in data-fallback.json is
-// used and the UI says so honestly. Login is real OAuth and personal
-// notes/status sync to the signed-in account via /api/profile.
+// Offline reads use the last public response only. Account documents never enter this cache.
 
 const hubBase = location.origin
 const attribution = 'Timtamz Bounty Tracker · https://timtamz-bounty-tracker.vercel.app'
@@ -40,12 +38,12 @@ function rowFromProgram(p, oldBySlug) {
     color: COLORS[h % COLORS.length],
     safe: p.safe_harbour || 'Unknown',
     kyc: p.kyc || 'Unknown',
-    max: p.max_reward || 0,
+    max: p.max_reward ?? null,
     currency: p.currency || 'USD',
-    scope: p.scope || 'Unknown',
+    scope: p.scope || 'Unknown',scopeDetail:p.scope_detail||'',
     added: p.added || '',
     lastChecked: p.last_checked || '',
-    old: oldBySlug.get(p.slug) || 0,
+    old: oldBySlug.get(p.slug) ?? null,
     status: p.status || 'Active',
     hidden: false,
     score: p.score ?? null,
@@ -71,12 +69,12 @@ function anonymousFlagRows(flags) {
     color: '#cb5444',
     safe: 'Unknown',
     kyc: 'Unknown',
-    max: 0,
+    max: null,
     currency: 'USD',
     scope: 'Unknown',
     added: '',
     lastChecked: '',
-    old: 0,
+    old: null,
     status: f.status || 'Active',
     hidden: true,
     score: null,
@@ -117,24 +115,6 @@ function applyPayload(payload) {
   }
 }
 
-const publicItem = r => ({
-  slug: r.id,
-  company: r.name,
-  status: r.status,
-  scope: r.scope,
-  safe_harbour: r.safe,
-  kyc: r.kyc,
-  max_reward: r.max || null,
-  currency: r.max ? r.currency : null,
-  rewards: r.rewards,
-  contact: r.contact || null,
-  official_url: r.url || null,
-  url: hubBase + '/program/' + r.id,
-  added: r.added || null,
-  last_checked: r.lastChecked || null,
-  score: r.score,
-})
-
 function newEnough(dateStr, days) {
   if (!dateStr) return false
   const ref = sourceInfo.at ? Date.parse(sourceInfo.at) : Date.now()
@@ -158,44 +138,41 @@ function rss(lang = 'en') {
   const labels = lang === 'id' ? { new: 'Program baru', reward: 'Perubahan reward', paused: 'Dijeda' } : { new: 'New program', reward: 'Reward changed', paused: 'Paused' }
   const built = sourceInfo.at ? new Date(sourceInfo.at) : new Date()
   return '<?xml version="1.0" encoding="UTF-8"?>\n<rss version="2.0"><channel>\n<title>Timtamz Bounty Tracker · Changes</title>\n<link>' + hubBase + '/changes</link>\n<description>' + xmlEscape(attribution) + '</description><language>' + lang + '</language>\n<lastBuildDate>' + built.toUTCString() + '</lastBuildDate>\n' + changeLog.map(e =>
-    '<item><title>' + xmlEscape(labels[e.type] + ' · ' + e.company + (e.type === 'reward' ? ' · ' + moneyFmt(e.before, e.currency) + ' → ' + moneyFmt(e.after, e.currency) : '')) + '</title><link>' + hubBase + '/program/' + e.slug + '</link><guid isPermaLink="false">' + e.slug + '-' + e.type + '-' + e.date + '</guid><pubDate>' + new Date(e.date + 'T12:00:00Z').toUTCString() + '</pubDate></item>').join('\n') + '\n</channel></rss>'
+    '<item><title>' + xmlEscape(labels[e.type] + ' · ' + e.company + (e.type === 'reward' ? ' · ' + moneyFmt(e.before, e.currency) + ' → ' + moneyFmt(e.after, e.currency) : '')) + '</title><link>' + hubBase + '/program/' + e.slug + '</link><guid isPermaLink="false">' + xmlEscape([e.slug,e.type,e.date,e.before,e.after,e.currency].join('-')) + '</guid><pubDate>' + new Date(e.date + 'T12:00:00Z').toUTCString() + '</pubDate></item>').join('\n') + '\n</channel></rss>'
 }
 
-// Local read over the already-fetched public payload. Used by the in-page
-// API/MCP console as a fallback when the network request fails.
-function readCatalog(method, args = {}) {
-  const text = String(args.query || '').trim().toLowerCase()
-  const min = Number(args.min_reward ?? 0), days = Number(args.days ?? 7)
-  if (!Number.isFinite(min) || min < 0 || !Number.isInteger(days) || days < 1 || days > 365 || text.length > 100) return { error: 400 }
-  let data
-  switch (method) {
-    case 'search_programs': data = catalog.filter(p => (!text || (p.company + ' ' + p.slug + ' ' + p.scope).toLowerCase().includes(text)) && (!min || (p.max_reward || 0) >= min)); break
-    case 'get_program': data = catalog.find(p => p.slug === args.slug); break
-    case 'list_new': data = catalog.filter(p => p.status === 'Active' && newEnough(p.added, days)).sort((a, b) => String(b.added).localeCompare(String(a.added))); break
-    case 'changes': data = changeLog.filter(x => newEnough(x.date, days) && (!args.type || args.type === x.type)); break
-    default: return { error: 400 }
-  }
-  return data ? { snapshot: sourceInfo.at, stale: dataState.stale, fallback: dataState.fallback, credit: attribution, data } : { error: 404 }
+function validPublic(body,data){
+ return Array.isArray(data)&&data.length&&data.every(p=>!p.hidden&&p.slug&&p.company&&['Active','Paused'].includes(p.status))&&
+  Number.isFinite(Date.parse(body.snapshot))&&Array.isArray(body.changes)&&body.stats?.total===data.length+body.flags?.total
 }
-
-async function bootData() {
-  try {
-    const res = await fetch('/api/data', { headers: { Accept: 'application/json' } })
-    if (!res.ok) throw new Error('HTTP ' + res.status)
-    applyPayload(await res.json())
-    return
-  } catch { /* fall through to the bundled empty snapshot */ }
-  try {
-    const res = await fetch('data-fallback.json')
-    const snap = await res.json()
-    applyPayload({ programs: snap.programs || [], stats: snap.stats, changes: snap.changes || [], fallback: true, stale: true, snapshot: null })
-  } catch {
-    applyPayload({ programs: [], stats: null, changes: [], fallback: true, stale: true, snapshot: null })
+async function bootData(){
+ try{
+  const res=await fetch('/api/data?format=compact',{credentials:'omit',signal:AbortSignal.timeout(17500)})
+  if(!res.ok)throw Error()
+  const body=await res.json()
+  const data=body.data||body.programs
+  if(!validPublic(body,data))throw Error()
+  if(!body.fallback&&!body.stale){
+   // Cache only the response of the public, compact catalog. No authenticated URLs.
+   try{
+    const store=await caches.open('tt-public-catalog-v1')
+    await store.put('/api/data?format=compact',new Response(JSON.stringify({snapshot:body.snapshot,stats:body.stats,flags:body.flags,changes:body.changes,programs:data})))
+   }catch{}
   }
+  applyPayload({...body,programs:data})
+  return
+ }catch{
+  try{
+   const res=await (await caches.open('tt-public-catalog-v1')).match('/api/data?format=compact')
+   const cached=await res.json()
+   if(validPublic(cached,cached.programs)){applyPayload({...cached,fallback:true,stale:true});return}
+  }catch{}
+  applyPayload({programs:[],changes:[],fallback:true,stale:true})
+ }
 }
 
 bootData().then(() => {
-  for (const src of ['app.js', 'tools.js', 'planner.js', 'experience.js', 'reader.js', 'preferences.js']) {
+  for (const src of ['app.js', 'tools.js', 'planner.js', 'sync.js', 'routes.js', 'experience.js', 'reader.js', 'preferences.js']) {
     const script = document.createElement('script')
     script.src = src
     script.async = false

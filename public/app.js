@@ -35,7 +35,7 @@ function toast(s){$('toast').textContent=s;clearTimeout(timer);timer=setTimeout(
 const states=['Unseen','Researching','In progress','Reported','Paid','Skipped']
 const providers={google:'Google',github:'GitHub',twitter:'X'}
 const empty=()=>({entries:{},history:[],favorite:null})
-let account=null,profileVersion=0,syncing=false,syncDirty=false,syncSuppressed=false,sessionBinding='',sessionExpiresAt=0,syncPaused=false,conflictServer=null
+let account=null,profileVersion=0,syncSuppressed=false,sessionBinding='',sessionExpiresAt=0,syncPaused=false,conflictServer=null
 let user='',profile=empty(),notes=profile.entries,tab='All Programs',timer,dash=false
 const displayName=()=>account?.name||account?.username||''
 const personal=r=>notes[r.id]?.status||states[0]
@@ -46,6 +46,8 @@ const filterOptions={'Safe harbour':['Full','Partial','Unknown'],KYC:['Not requi
 const options=a=>a.map(x=>'<option>'+x+'</option>').join('')
 $('filters').innerHTML=Object.entries(filterOptions).map(([k,v])=>'<select aria-label="'+k+'"><option value="">'+k+'</option>'+options(v)+'</select>').join('')
 const filters=[...$('filters').children]
+$('filters').insertAdjacentHTML('afterend','<select id="currency" aria-label="Currency"><option value="">Currency</option>'+options([...new Set(visible.filter(r=>r.max!=null).map(r=>r.currency))].sort())+'</select>')
+$('currency').onchange=()=>{pageLimit=8;drawList()}
 const byScore=(a,b)=>(b.score??-1)-(a.score??-1)||String(b.added).localeCompare(String(a.added))
 function target(){
  const r=visible.filter(x=>x.status==='Active'&&!states.slice(3).includes(personal(x))).sort((a,b)=>Number(!!notes[b.id]?.saved)-Number(!!notes[a.id]?.saved)||byScore(a,b))[0]
@@ -66,11 +68,12 @@ function drawList(){
  const flags=tab==='Community Flags',change=tab==='Reward Changes'
  const q=$('search').value.trim().toLowerCase()
  let list=(flags?rows.filter(r=>r.hidden):visible).filter(r=>{
- if(choice==='reward'&&!r.max)return false
- if(tab==='Recently Added'&&!newEnough(r.added,7)||change&&!r.old||tab==='Paused'&&r.status!=='Paused'||tab==='My Notes'&&!notes[r.id]?.note||tab==='Saved Programs'&&!notes[r.id]?.saved)return false
- return (r.name+' '+r.id+' '+r.scope+' '+r.url+' '+(notes[r.id]?.note||'')).toLowerCase().includes(q)&&(!safe||safe===r.safe)&&(!kyc||kyc===r.kyc)&&(!reward||(reward==='Published'?r.max:reward==='Undisclosed'?!r.max:r.max>=5000))&&(!scope||r.scope.includes(scope))&&(!status||status===r.status)&&(!score||r.score!==null&&(score==='Below 75'?r.score<75:r.score>=parseInt(score)))
+ const currency=$('currency').value
+ if(currency && r.currency!==currency || (choice==='reward'||currency)&&r.max==null)return false
+ if(tab==='Recently Added'&&!newEnough(r.added,7)||change&&r.old==null||tab==='Paused'&&r.status!=='Paused'||tab==='My Notes'&&!notes[r.id]?.note||tab==='Saved Programs'&&!notes[r.id]?.saved)return false
+ return (r.name+' '+r.id+' '+r.scope+' '+r.url+' '+(notes[r.id]?.note||'')).toLowerCase().includes(q)&&(!safe||safe===r.safe)&&(!kyc||kyc===r.kyc)&&(!reward||(reward==='Published'?r.max:reward==='Undisclosed'?!r.max:r.currency==='USD'&&r.max>=5000))&&(!scope||r.scope.includes(scope))&&(!status||status===r.status)&&(!score||r.score!==null&&(score==='Below 75'?r.score<75:r.score>=parseInt(score)))
  })
- const sorts=[byScore,(a,b)=>String(b.added).localeCompare(String(a.added)),(a,b)=>b.max-a.max,(a,b)=>a.name.localeCompare(b.name),(a,b)=>String(b.lastChecked).localeCompare(String(a.lastChecked))]
+ const sorts=[byScore,(a,b)=>String(b.added).localeCompare(String(a.added)),(a,b)=>(a.max==null)-(b.max==null)||a.currency.localeCompare(b.currency)||b.max-a.max,(a,b)=>a.name.localeCompare(b.name),(a,b)=>String(b.lastChecked).localeCompare(String(a.lastChecked))]
  list.sort(sorts[flags?3:$('sort').selectedIndex])
  $('sort').disabled=flags
  filters[5].disabled=flags
@@ -78,6 +81,8 @@ function drawList(){
  filters.forEach(x=>x.classList.toggle('on',!!x.value))
  $('count').textContent=(['My Notes','Saved Programs'].includes(tab)?tab+' · ':'')+list.length+' '+(list.length===1?'entry':'entries')
  $('warning').innerHTML=flags?'<div class="alert"><b>Hidden from rankings and Next Target.</b> '+sourceInfo.hiddenActive+' hidden active and '+sourceInfo.hiddenPaused+' hidden paused records. Flags are unverified community reports. Only anonymous counts are shown; names and links are withheld.</div>':tab==='Recently Added'?'Last 7 days at snapshot':change?'Changes to the maximum published reward.':''
+ if(tab==='Paused'||status==='Paused')$('warning').insertAdjacentHTML('beforeend','<p>'+visible.filter(r=>r.status==='Paused').length+' visible paused · '+sourceInfo.hiddenPaused+' hidden paused</p>')
+ if($('sort').selectedIndex===2)$('warning').insertAdjacentHTML('beforeend','<p>Grouped by currency, highest first within each group. No conversion.</p>')
  const heads=['Program',change?'Previous → Current':tab==='Recently Added'?'Added':'Max reward','Safe harbour','KYC','Scope','Status',flags?'Visibility':'Score','']
  $('more').innerHTML=list.length>pageLimit?'<button id="loadMore">Load more · '+(list.length-pageLimit)+'</button>':''
  if($('loadMore'))$('loadMore').onclick=()=>{pageLimit+=16;drawList()}
@@ -87,6 +92,7 @@ function drawList(){
  }).join('')+'</tbody></table>':'<div class="empty">'+(tab==='My Notes'&&!Object.values(notes).filter(n=>n.note).length?'Save a program to start your notebook.':'No matches. Try clearing the filters.')+' <button data-go="All Programs">All programs</button></div>'
 }
 function go(to){
+ navigate(tabPaths[to]||'/');$('currency').value=''
  leavePage();choice=''
  clearTimeout(searchJob)
  if(['My Notes','Saved Programs'].includes(to)&&!user)return login(()=>go(to))
@@ -102,15 +108,17 @@ function go(to){
  motion($('list'),'appear');$('directory').scrollIntoView({block:'start'})
 }
 const dialog=$('modal')
-function show(html){dialog.className="";$('inside').innerHTML=html;dialog.setAttribute('aria-label',$('inside').querySelector('h2').textContent);dialog.showModal();dialog.scrollTop=0}
+function show(html){if(!dialog.open)focusOrigin=document.activeElement;dialog.className="";$('inside').innerHTML=html;dialog.setAttribute('aria-label',$('inside').querySelector('h2').textContent);dialog.showModal();dialog.scrollTop=0}
+let focusOrigin
+dialog.addEventListener('close',()=>{if(!dialog.open&&focusOrigin?.isConnected)focusOrigin.focus({preventScroll:true})})
 const pair=(k,v)=>'<div class="pair"><span>'+k+'</span><b>'+v+'</b></div>'
 function detail(r){
  const head='<div class="pick">'+logo(r)+'<h2>'+r.name+'</h2></div>'
  if(r.hidden){show(head+'<div class="alert">Hidden · '+r.status+' · Community flag</div><p>Unverified community report. Excluded from rankings and Next Target. Program name, links and contact details are withheld.</p>');return}
  const url=r.url
  show(head+badge(r.status,'blue')+'<p>Check the official program policy before acting. Listing grants no testing permission.</p>'+
- '<div class="actions"><button class="primary" data-tool="1" data-program="'+r.id+'">Check contact</button><button data-tool="7" data-program="'+r.id+'">Build report</button></div>'+(url?pair('Official program URL',url):'')+pair('Report contact',r.contact||'Contact not verified')+
- pair('Scope',r.scope)+pair('Safe harbour',r.safe)+pair('KYC',r.kyc)+pair('Added',r.added||'—')+pair('Last checked',r.lastChecked||'—')+
+ '<div class="actions"><button class="primary" data-tool="1" data-program="'+r.id+'">Check contact</button><button data-tool="7" data-program="'+r.id+'">Build report</button></div>'+(url?pair('Official program URL','<a target="_blank" rel="noopener noreferrer" href="'+esc(url)+'">'+esc(url)+'</a>'):'')+pair('Report contact',r.contact||'Contact not verified')+
+ pair('Scope',esc(r.scopeDetail||r.scope))+pair('Safe harbour',r.safe)+pair('KYC',r.kyc)+pair('Added',r.added||'—')+pair('Last checked',r.lastChecked||'—')+
  '<h3>Reward table · '+r.currency+'</h3>'+(r.rewards.length?'<table><thead><tr><th>Tier</th><th>Up to</th></tr></thead><tbody>'+r.rewards.map(t=>'<tr><td>'+t.label+'</td><td>'+moneyFmt(t.max,r.currency)+'</td></tr>').join('')+'</tbody></table>':'Undisclosed')+(r.old?pair('Previous maximum',moneyFmt(r.old,r.currency)):'')+
  (r.score===null?'<p>Unranked · Paused</p>':'<button class="explain" data-grade="'+r.id+'">Program score · '+r.score+'/100 · Why this score?</button>')+
  (!user?'<button class="primary" id="unlock">Sign in to add notes</button>':'<h3>My notebook</h3><label class="bookmark"><input type="checkbox" id="saved"> Saved program</label><label>Personal status <select id="state">'+options(states)+'</select></label><textarea id="note" aria-label="Personal notes" maxlength="10000" rows="4" placeholder="Write a private note…"></textarea><div class="actions"><button class="primary" id="commit">Save entry</button>'+(notes[r.id]?'<button id="remove">Remove entry</button>':'')+'</div>'))
@@ -127,7 +135,7 @@ function detail(r){
  $('commit').onclick=()=>{update(r,$('state').value,$('note').value,$('saved').checked);dialog.close()}
  if($('remove'))$('remove').onclick=()=>{if(confirm('Clear this entry? Status history will remain.')){checkpoint();trashEntry(r);update(r,states[0],'',false);dialog.close()}}
 }
-$('close').onclick=()=>dialog.close()
+$('close').onclick=()=>{if(!leaving)dialog.close()}
 document.addEventListener('click',e=>{
  const g=e.target.closest('[data-grade]')
  if(g)return explain(find(g.dataset.grade))
@@ -141,14 +149,14 @@ document.addEventListener('click',e=>{
  toggle()
 })
 $('search').oninput=()=>{clearTimeout(searchJob);searchJob=setTimeout(()=>{pageLimit=8;drawList()},130)}
-$('reset').onclick=()=>go(tab)
+$('reset').onclick=()=>go('All Programs')
 ;[...filters,$('sort')].forEach(x=>x.onchange=()=>{pageLimit=8;drawList()})
 // Real OAuth accounts: the session cookie is HttpOnly and the profile
 // document syncs to the account via /api/profile (KV). Nothing personal
 // is kept in localStorage, so switching accounts cannot leak the
 // previous account's notebook into the next one.
 const escapeText=s=>s.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;')
-const dateText=v=>new Date(v).toLocaleString('en-US',{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})
+const dateText=v=>new Date(v).toLocaleString(prefs().lang==='id'?'id-ID':'en-US',{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})
 function validateProfile(p){
  const ok=id=>visible.some(r=>r.id===id)
  const f=p?.favorite
@@ -179,52 +187,12 @@ function activate(nextAccount,serverProfile,version){
  syncSuppressed=false
  syncState(user?'Synced':'Notebook')
 }
-setInterval(()=>{if(user&&sessionExpiresAt&&Date.now()>=sessionExpiresAt){activate(null);render();toast('Your session ended. Sign in again.')}},60000)
-document.addEventListener('visibilitychange',()=>{if(!document.hidden&&user&&sessionExpiresAt&&Date.now()>=sessionExpiresAt){activate(null);render();toast('Your session ended. Sign in again.')}})
-async function initSession(){
- const params=new URLSearchParams(location.search)
- if(params.get('auth')==='failed'){toast('Sign-in failed. Please try again.');history.replaceState(null,'',location.pathname)}
- try{
- const me=await (await fetch('/api/auth/me',{headers:{Accept:'application/json'}})).json()
- if(!me.user)return
- sessionBinding=me.binding||'';sessionExpiresAt=me.expiresAt||0
- let server=null
- try{const res=await fetch('/api/profile',{headers:{'X-Timtamz-Session':sessionBinding}});if(res.ok)server=await res.json()}catch{}
- activate(me.user,server?.profile,server?.version)
- render();localize();paintDock()
- if(server===null)toast('Signed in, but your saved profile could not be loaded.')
- }catch{}
-}
 function putProfile(doc,expectedVersion){
  const body=JSON.stringify({expectedVersion,profile:doc})
- return fetch('/api/profile',{method:'PUT',headers:{'Content-Type':'application/json','X-Timtamz-Session':sessionBinding},body,keepalive:body.length<60000})
-}
-async function syncProfile(){
- if(!user||syncSuppressed||syncPaused)return
- if(syncing){syncDirty=true;return}
- syncing=true;syncDirty=false
- const owner=user
- syncState('Saving\u2026')
- try{
- let res=await putProfile(profile,profileVersion)
- if(res.status===409){
- conflictServer=await res.json()
- if(owner!==user)return
- syncPaused=true;syncState('Conflict');conflict();return
- }
- if(owner!==user)return
- if(res.ok){profileVersion=(await res.json()).version;syncState('Saved')}
- else if(res.status===401){syncState('Signed out');toast('Your session ended. Sign in again to keep saving.')}
- else{syncState('Not saved');toast('Could not save to your account. Export My Data as a backup.')}
- }catch{if(owner===user){syncState('Not saved');toast('Could not save to your account. Check your connection.')}}
- finally{syncing=false;if(syncDirty&&user)syncProfile()}
-}
-function persist(){
- clearTimeout(writeJob);writeJob=null
- if(!user)return
- syncProfile()
+ return request('/api/profile',{method:'PUT',headers:{'Content-Type':'application/json','X-Timtamz-Session':sessionBinding},body,keepalive:body.length<60000})
 }
 async function deleteProfileData(){
+ if(!await drain())return recover()
  const res=await fetch('/api/profile',{method:'DELETE',headers:{'Content-Type':'application/json','X-Timtamz-Session':sessionBinding},body:JSON.stringify({expectedVersion:profileVersion})})
  if(!res.ok)throw Error()
  profileVersion=(await res.json()).version
@@ -247,24 +215,15 @@ function update(r,status,note,saved,quiet=false){
 }
 const avatar=()=>account?.avatar&&account.avatar.startsWith('https://')?'<img class="avatar" src="'+escapeText(account.avatar).replaceAll('"','&quot;')+'" alt="">':'<span class="avatar '+escapeText(account?.provider||'')+'">'+escapeText((displayName()[0]||'?').toUpperCase())+'</span>'
 function login(){
+ if(blocked)return loadError()
  const legalLang=typeof prefs==='function'?prefs().lang:'en'
  show('<div class="signin"><div class="line">'+icon('book')+' Timtamz Bounty Tracker</div><h2>Sign in</h2><p>Public profile only. We only read your public profile (name & avatar). No email, no posting, nothing else.</p><p class="legalLinks">Keep your saved programs, notes and progress together, synced to your account. <a href="/privacy?lang='+legalLang+'">Privacy Policy</a> · <a href="/terms?lang='+legalLang+'">Terms of Service</a></p><button class="provider" id="google"><img width="22" height="22" src="assets/google.svg" alt=""><span>Continue with Google</span></button><button class="provider" id="github"><img width="22" height="22" src="assets/github.svg" alt=""><span>Continue with GitHub</span></button><button class="provider" id="twitter"><img width="22" height="22" src="assets/x.svg" alt=""><span>Continue with X</span></button><button id="guest">Continue as guest</button></div>')
  dialog.className='login'
  $('guest').onclick=()=>dialog.close()
- for(const id in providers)$(id).onclick=()=>{location.href='/auth/'+id}
+ for(const id in providers)$(id).onclick=()=>{rememberRoute();location.href='/auth/'+id}
 }
-async function revokeAllDevices(){
- if(!confirm('Sign out on all devices?'))return
- const res=await fetch('/api/auth/sessions/revoke-all',{method:'POST'})
- if(!res.ok){toast('Could not sign out all devices.');return}
- activate(null);go('All Programs');toast('Signed out on all devices')
-}
-async function signOut(){
- try{await syncProfile()}catch{}
- try{const res=await fetch('/api/auth/logout',{method:'POST'});if(!res.ok)throw Error()}catch{toast('Sign-out failed. Try again.');return}
- activate(null);$('inside').innerHTML='';go('All Programs');window.scrollTo(0,0);toast('Signed out')
-}
-function dashboard(page=0){
+function dashboard(page=0,stay=false){
+ if(!stay)navigate(deskPaths[page]);if(!user)return login()
  leavePage()
  motion($("dashboard"),"appear")
  deskPage=page
@@ -306,9 +265,9 @@ function restore(){
  const file=e.target.files[0]
  if(!file||file.size>12000000)throw Error()
  const data=JSON.parse(await file.text())
- if(!dialog.open||![2,3].includes(data.version)||!validateProfile(data.profile)||(data.version===3&&(!account||data.owner?.provider!==account.provider||String(data.owner?.id)!==String(account.id)))||(data.version===2&&account&&data.provider&&data.provider!==account.provider))throw Error()
+ if(!dialog.open||data.version!==3||pending()||expired||new Blob([JSON.stringify(data.profile)]).size>524288||!validateProfile(data.profile)||(data.version===3&&(!account||data.owner?.provider!==account.provider||String(data.owner?.id)!==String(account.id)))||(data.version===2&&account&&data.provider&&data.provider!==account.provider))throw Error()
  if(confirm('Replace all entries, preferences and history with the backup'+(data.account?' from '+data.account:'')+'?')){
- resetExperience();profile=data.profile;notes=profile.entries;dialog.close();store()
+ resetExperience();profile=data.profile;notes=profile.entries;dialog.close();store();if(tool)openTool(tool);else if(dash)dashboard(deskPage)
  }
  }catch{$('error').textContent='Invalid file. No data changed.'}
  }
@@ -339,14 +298,15 @@ function accountUI(){
  if($('apply'))$('apply').onclick=apply
 }
 $('account').onclick=()=>{
+ if(blocked)return loadError()
  if(!user)return login()
- const items=[['grid','My Dashboard',dashboard],['save','Saved Programs',()=>go('Saved Programs')],['book','My Notes',()=>go('My Notes')],['box','Export My Data',download],['arrow','Sign Out',signOut]]
+ const items=[['clock','Sync & Recovery Center',openRecovery],['grid','My Dashboard',dashboard],['save','Saved Programs',()=>go('Saved Programs')],['book','My Notes',()=>go('My Notes')],['box','Export My Data',download],['arrow','Sign Out',signOut]]
  items.push(['eye','Watchlist',()=>dashboard(1)],['clock','Calendar',()=>dashboard(2)],['cash','Earnings',()=>dashboard(3)],['shield','Privacy Center',()=>dashboard(5)],['reset','Sign out all devices',revokeAllDevices])
  show('<div class="pick">'+avatar()+'<h2 translate="no">'+escapeText(displayName())+'</h2></div><p>Timtamz Bounty Tracker · '+providers[account.provider]+'</p>'+items.map(([i,label],n)=>'<button id="menu'+n+'">'+icon(i)+label+'</button>').join(''))
  dialog.className='menu'
  items.forEach((item,i)=>$('menu'+i).onclick=()=>{dialog.close();item[2]()})
 }
-dialog.addEventListener('click',e=>{if(e.target===dialog){const r=dialog.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)dialog.close()}})
+dialog.addEventListener('click',e=>{if(!leaving&&e.target===dialog){const r=dialog.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)dialog.close()}})
 
 function explain(r){
  if(!r||r.score===null)return

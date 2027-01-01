@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://timtamz-bounty-tracker.vercel.app/sitemap.xml
