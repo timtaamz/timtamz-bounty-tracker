@@ -14,11 +14,11 @@ const deskBtn=(i,s=deskNames[i])=>'<button data-desk="'+i+'">'+s+'</button>'
 const money=n=>planner().mask?'••••':new Intl.NumberFormat('en-US',{style:'currency',currency:'USD'}).format(n)
 const reviewDate=r=>r.lastChecked||''
 const age=r=>reviewDate(r)?Math.max(0,Math.round(((sourceInfo.at?Date.parse(sourceInfo.at):Date.now())-Date.parse(reviewDate(r)))/86400000)):0
-const freshness=r=>badge(age(r)+' days at snapshot',age(r)>7?'':'green')
+const freshness=r=>!reviewDate(r)?badge('Unknown','gray'):badge(age(r)+(age(r)===1?' day at snapshot':' days at snapshot'),age(r)>7?'':'green')
 function watchLabel(r){return user&&planner().watch.includes(r.id)?'Unwatch':'Watch changes'}
 function programExtras(r){
  const host=$('inside').querySelector('.actions')
- host.insertAdjacentHTML('afterend','<div class="quick">'+btn(watchLabel(r),'watchOne')+btn('Add reminder','remindOne')+'</div><div class="fresh"><b>Data freshness</b>'+freshness(r)+'</div><details class="timeline"><summary>Reward history · Program changelog</summary>'+programHistory(r)+'</details>')
+ host.insertAdjacentHTML('afterend','<div class="quick">'+btn(watchLabel(r),'watchOne')+btn('Add reminder','remindOne')+'</div><div class="fresh"><b>Data freshness</b>'+freshness(r)+'</div><details class="timeline"><summary>Reward history · Program changelog</summary>'+programHistory(r)+'</details>'+panel('Program data quality',pair('Contact',r.contact?'Published':'Contact unavailable')+pair('Last checked',esc(r.lastChecked||'—'))+pair('Scope',esc(r.scopeDetail||r.scope))+pair('Reward',moneyFmt(r.max,r.currency))))
  $('watchOne').onclick=()=>{
  const toggle=()=>{const a=planner().watch,i=a.indexOf(r.id);if(i<0)a.push(r.id);else a.splice(i,1);persist();if(dash)render()}
  if(!user){dialog.close();login(()=>{toggle();detail(r)});return}
@@ -32,7 +32,7 @@ function programHistory(r){
  const events=changeLog.filter(c=>c.slug===r.id)
  return '<p class="muted">Reward history · '+r.currency+'</p>'+(r.old?bar('Previous',r.old):'<p>No earlier reward recorded.</p>')+(r.max?bar('Current',r.max):'<p>Undisclosed</p>')+
  (r.old?pair('Change',(r.max>r.old?'+':'−')+moneyFmt(Math.abs(r.max-r.old),r.currency)):'')+
- '<div class="eventLog">'+(r.added?pair(r.added,'Added'):'')+events.map(c=>pair(c.date,{new:'Added',reward:'Reward updated',paused:'Paused'}[c.type])).join('')+(reviewDate(r)?pair(reviewDate(r),'Policy reviewed'):'')+pair(sourceInfo.at?String(sourceInfo.at).slice(0,10):'',r.status)+'</div>'
+ '<div class="eventLog">'+(r.added?pair(r.added,'Added'):'')+events.map(c=>pair(c.date,c.type==='reward'?esc(moneyFmt(c.before,c.currency)+' → '+moneyFmt(c.after,c.currency)):{new:'Added',paused:'Paused'}[c.type])).join('')+(reviewDate(r)?pair(reviewDate(r),'Policy reviewed'):'')+pair(sourceInfo.at?String(sourceInfo.at).slice(0,10):'',r.status)+'</div>'
 }
 function mountPlanner(){
  const d=$('dashboard')
@@ -42,6 +42,8 @@ function mountPlanner(){
  if(!deskPage){
  const q=planner()
  $('planner').innerHTML='<div class="tiles">'+tile('Watching',q.watch.length,1)+tile('Open reminders',q.tasks.filter(x=>!x.done).length,2)+tile('Paid total',money(sumPaid(work().reports)),3)+tile('Reports',work().reports.length,4)+'</div>'
+ const updates=changeLog.filter(c=>c.type==='reward').slice(0,8)
+ if(updates.length)$('planner').insertAdjacentHTML('beforeend',panel('Reward Changes',updates.map(c=>pair(esc(c.company+' · '+c.date),esc(moneyFmt(c.before,c.currency)+' → '+moneyFmt(c.after,c.currency)))).join('')))
  }else [null,watchPage,calendar,earnings,statistics,privacy][deskPage]()
 }
 function tile(label,value,i){return '<button data-desk="'+i+'"><span>'+label+'</span><b>'+value+'</b></button>'}
@@ -79,7 +81,7 @@ function calendar(){
  const line=t=>'<div class="task"><b translate="no">'+esc(t.text)+'</b><p>'+find(t.id).name+' · '+t.date+' · '+(t.done?'Completed':t.date<today()?'Overdue':t.date===today()?'Today':'Upcoming')+'</p><div class="quick"><button data-done="'+t.i+'">'+(t.done?'Reopen':'Complete')+'</button><button data-edit-task="'+t.i+'">Edit</button><button data-drop="'+t.i+'">Delete</button></div></div>'
  const dayEvents=events.filter(x=>x.date===focusDate).map(x=>'<p>'+find(x.r.id).name+' · '+x.label+' · <span translate="no">'+esc(x.r.title)+'</span></p>').join('')
  const dayTasks=tasks.filter(t=>t.date===focusDate).map(line).join('')
- $('planner').innerHTML='<div class="notecards">'+panel('Calendar','<div class="quick">'+btn('←','prev')+'<input type="month" aria-label="Month" id="month" value="'+month+'">'+btn('→','next')+btn('Today','today')+'</div><div class="monthGrid">'+['Mon','Tue','Wed','Thu','Fri','Sat','Sun'].map(x=>'<b>'+x+'</b>').join('')+'<i style="display:contents">'+'</i>'+'<span></span>'.repeat(offset)+cells+'</div><p class="muted">● Reminder · ◆ Report activity</p>'+actions(btn('Add reminder','addTask',true)+jump(6,'Report tracker')))+panel(focusDate,dayEvents+dayTasks||'<p>No activity on this day.</p>')+'</div>'+panel('All reminders · '+tasks.length,'<p class="muted">Due reminders appear in the bell while this preview is open. No background delivery.</p>'+ (tasks.map(line).join('')||'<p>No reminders yet.</p>'))
+ $('planner').innerHTML='<div class="notecards">'+panel('Calendar','<div class="quick">'+btn('←','prev')+'<input type="month" aria-label="Month" id="month" value="'+month+'">'+btn('→','next')+btn('Today','today')+'</div><div class="monthGrid">'+['Mon','Tue','Wed','Thu','Fri','Sat','Sun'].map(x=>'<b>'+x+'</b>').join('')+'<i style="display:contents">'+'</i>'+'<span></span>'.repeat(offset)+cells+'</div><p class="muted">● Reminder · ◆ Report activity</p>'+actions(btn('Add reminder','addTask',true)+jump(6,'Report tracker')))+panel(focusDate,dayEvents+dayTasks||'<p>No activity on this day.</p>')+'</div>'+panel('All reminders · '+tasks.length,'<p class="muted">Due reminders appear in the bell while this page is open. No background delivery.</p>'+ (tasks.map(line).join('')||'<p>No reminders yet.</p>'))
  function move(v){if(validDay(v)){focusDate=v;calendar()}}
  $('prev').onclick=()=>{start.setMonth(start.getMonth()-1);move(start.toISOString().slice(0,10))}
  $('next').onclick=()=>{start.setMonth(start.getMonth()+1);move(start.toISOString().slice(0,10))}
@@ -177,7 +179,7 @@ Sun|Min
 Report activity|Aktivitas laporan
 No activity on this day.|Tidak ada aktivitas pada tanggal ini.
 All reminders|Semua pengingat
-Due reminders appear in the bell while this preview is open. No background delivery.|Pengingat jatuh tempo muncul di lonceng selama pratinjau dibuka. Tidak ada pengiriman di latar belakang.
+Due reminders appear in the bell while this page is open. No background delivery.|Pengingat jatuh tempo muncul di lonceng selama halaman ini terbuka. Tidak ada pengiriman di latar belakang.
 No reminders yet.|Belum ada pengingat.
 Payment date|Tanggal pembayaran
 Check payment date.|Periksa tanggal pembayaran.

@@ -11,7 +11,7 @@ const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'publ
 const port = Number(process.env.PORT || 4173);
 
 const TYPES = {
-  '.html': 'text/html; charset=utf-8',
+  '.png':'image/png', '.html': 'text/html; charset=utf-8',
   '.js': 'text/javascript; charset=utf-8',
   '.css': 'text/css; charset=utf-8',
   '.json': 'application/json; charset=utf-8',
@@ -21,7 +21,7 @@ const TYPES = {
 };
 
 const isApiRoute = (route) =>
-  route.startsWith('/api/') ||
+  ['/sitemap.xml','/privacy','/terms'].includes(route) || route.startsWith('/api/') ||
   route === '/api-docs' ||
   route === '/llms.txt' ||
   route === '/changes' ||
@@ -34,7 +34,7 @@ const server = createServer(async (req, res) => {
   const route = normalizeRoute(url.pathname);
   if (isApiRoute(route)) return handleRequest(req, res);
 
-  const rel = url.pathname === '/' ? 'index.html' : url.pathname.slice(1);
+  const rel = url.pathname === '/' || /^\/(workspace|dashboard|reports|account)(\/|$)/.test(url.pathname) ? 'index.html' : url.pathname.slice(1);
   const file = path.normalize(path.join(root, rel));
   if (!file.startsWith(root)) {
     res.statusCode = 403;

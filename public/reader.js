@@ -1,5 +1,5 @@
-let choice='',activePage='',hits=[]
-const pageLink=(path,name)=>'<a href="#'+path+'" class="routeLink">'+esc(name)+'</a>'
+let choice='',activePage=''
+const pageLink=(path,name)=>'<a href="'+(path.startsWith('/program/')?'':'/#')+path+'" class="routeLink">'+esc(name)+'</a>'
 const endpoints=[['/changes','Changes'],['/changes.xml','RSS'],['/api','API'],['/api/mcp','MCP'],['/llms.txt','llms.txt']]
 const homeTitle='Timtamz • Bounty Tracker'
 function paintChoices(){
@@ -11,7 +11,7 @@ function paintChoices(){
 function preset(k){
  const selected=choice===k?'':k
  tab=selected==='paused'?'Paused':selected==='new'?'Recently Added':'All Programs'
- choice=selected
+ choice=selected;$('currency').value='';navigate(choice?'/#list-'+choice:'/')
  filters.forEach(x=>x.selectedIndex=0);$('search').value=''
  $('sort').selectedIndex=choice==='reward'?2:choice==='new'?1:0
  if(choice==='full')filters[0].value='Full'
@@ -23,33 +23,35 @@ document.addEventListener('click',e=>{
  if(el)preset(el.dataset.choice)
  const link=e.target.closest('.routeLink')
  if(link&&dialog.open)dialog.close()
- if(link&&location.hash===link.hash)route()
+ if(link&&link.hash&&location.hash===link.hash)route()
 })
 function leavePage(){
  if(!activePage)return
  activePage='';$('reader').hidden=true;$('reader').replaceChildren()
  document.title=homeTitle
- if(location.hash)history.replaceState(null,'',location.href.split('#')[0])
+
 }
 function bootReader(){
  document.querySelector('.stathead>span').textContent=sourceInfo.total+' total records'
  $('choiceNote')?.remove()
  
 
- for(const [p,n] of endpoints)groups[0].push([n,()=>{location.hash=p}])
- groups[0].push(['Program pages',()=>{location.hash='/program'}])
+ for(const [p,n] of endpoints)groups[0].push([n,()=>{location.href='/#'+p}])
+ groups[0].push(['Program pages',()=>{location.href='/#/program'}])
  $('collections').insertAdjacentHTML('afterend','<div id="choiceNote"></div>')
  $('filters').addEventListener('change',()=>{if(choice){choice='';drawList()}})
  $('sort').addEventListener('change',()=>{if(choice==='reward'){choice='';drawList()}})
  $('reader').addEventListener('click',e=>{if(e.target.closest('#home'))go('All Programs')})
- addEventListener('hashchange',route)
- if(location.hash)route()
+ addEventListener('hashchange',()=>{if(location.hash.startsWith('#/'))route()})
 }
 function refreshLanguage(){
  if(activePage==='/llms.txt'||activePage==='/changes.xml')fileView(activePage)
 }
 function route(){
+ if(leaving)return
  const path=location.hash.slice(1)
+ $('robots').content='noindex,follow'
+ if(path.startsWith('/program/')&&/^\/program\/[a-z0-9-]+$/.test(path))return location.replace(path)
  if(dialog.open)dialog.close()
  if(!path){leavePage();openTool(0);return}
  if(!/^\/(program(\/[a-z0-9-]+)?|api(\/mcp)?|changes(\.xml)?|llms\.txt)$/.test(path)){location.hash='';return}
@@ -59,19 +61,13 @@ function route(){
  $('reader').innerHTML='<div class="readnav"><button id="home">'+icon('grid')+' All Programs</button>'+pageLink('/program','Program pages')+endpoints.map(([p,n])=>pageLink(p,n)).join('')+'</div><div class="strip"><strong>'+(dataState.fallback?'Fallback snapshot':dataState.stale?'Stale snapshot':'Live data')+'</strong><code translate="no">'+hubBase+path+'</code></div><div id="sheet"></div>'
  document.querySelectorAll('.readnav a').forEach(a=>a.classList.toggle('chosen',a.hash===location.hash))
  if(path==='/program')$('sheet').innerHTML=panel('Program pages',catalog.map(p=>'<div class="pair">'+pageLink('/program/'+p.slug,p.company)+badge(p.status,'blue')+'</div>').join(''))
- else if(path.startsWith('/program/'))programPage(path.slice(9))
+
  else if(path==='/changes')changes()
  else if(path==='/api'||path==='/api/mcp')consolePage(path.endsWith('mcp'))
  else fileView(path)
  document.title=($('sheet').querySelector('h2,h3')?.textContent||path)+' · '+homeTitle
  $('reader').insertAdjacentHTML('beforeend','<p class="credit">Credit: Timtamz Bounty Tracker</p>')
  motion($('reader'),'appear');window.scrollTo(0,0)
-}
-function programPage(slug){
- const p=readCatalog('get_program',{slug}).data
- if(!p){$('sheet').innerHTML=panel('404','Program unavailable');return}
- $('sheet').innerHTML=two(panel(p.company,badge(p.status,p.status==='Active'?'green':'gray')+pair('Scope',p.scope)+pair('Safe harbour',p.safe_harbour)+pair('KYC',p.kyc)+pair('Added',p.added)+pair('Last checked',p.last_checked)+'<p>Official program URL</p><a translate="no" rel="nofollow" href="'+p.official_url+'">'+p.official_url+'</a><p>Check the official program policy before acting.</p>'+actions(btn('Copy program URL','share',true)+'<button data-open="'+slug+'">Details</button>')),panel('Reward table · '+(p.currency||'USD'),p.rewards.length?p.rewards.map(x=>pair(x.label,moneyFmt(x.max,p.currency))).join(''):'Undisclosed'))
- $('share').onclick=async()=>{try{await navigator.clipboard.writeText(p.url);toast('Program URL copied.')}catch{prompt(translateUI('Copy program URL'),p.url)}}
 }
 function fileView(path){
  const feed=path==='/changes.xml',name=path.slice(1),data=feed?rss(prefs().lang):llms(prefs().lang)
@@ -90,7 +86,7 @@ function consolePage(mcp){
  const names=mcp?['search_programs','get_program','list_new']:['GET /api/data','GET /api/program/<slug>','GET /api/changes']
  const methods=['search_programs','get_program',mcp?'list_new':'changes']
  $('sheet').innerHTML=two(panel(mcp?'MCP':'API · Documentation','<p>'+(mcp?'Read-only MCP server at /api/mcp. Rate limit 60 calls per minute per IP.':'Select an endpoint to try a live request against this site.')+'</p><label>'+(mcp?'Tool':'Endpoint')+'<select translate="no" id="method">'+names.map(n=>'<option>'+esc(n)+'</option>').join('')+'</select></label><form id="requestForm"><div id="params"></div><button class="primary">Run example</button></form><p>Credit required</p><small translate="no">'+attribution+'</small>'),panel('Example response','<code translate="no" id="requestLine"></code><pre translate="no" id="result"></pre>'))
- $('requestForm').insertAdjacentHTML('afterend','<details><summary>Parameters</summary><div class="spec" translate="no">'+(mcp?'search_programs(query, min_reward)\nget_program(slug)\nlist_new(days=7)':'GET /api/data\nGET /api/program/&lt;slug&gt;\nGET /api/changes?days=7&amp;type=reward')+'</div><p>Use lowercase slugs. Rewards use USD. Dates use UTC. Hidden records are excluded.</p><p>400 · Invalid input · 404 · Program unavailable</p></details>')
+ $('requestForm').insertAdjacentHTML('afterend','<details><summary>Parameters</summary><div class="spec" translate="no">'+(mcp?'search_programs(query, min_reward)\nget_program(slug)\nlist_new(days=7)':'GET /api/data\nGET /api/program/&lt;slug&gt;\nGET /api/changes?days=7&amp;type=reward')+'</div><p>Use lowercase slugs. Minimum reward filters USD only. Dates use UTC. Hidden records are excluded.</p><p>400 · Invalid input · 404 · Program unavailable</p></details>')
  const index=()=>$('method').selectedIndex
  function params(){
  $('params').innerHTML=[input('query','query','')+input('minimum','min_reward · USD','0','number')+'<p>Optional text and minimum published maximum in USD.</p>','<label>slug<select id="slug">'+catalog.map(p=>'<option>'+p.slug+'</option>').join('')+'</select></label><p>Required program identifier.</p>',input('days','days · 1–365','7','number')+(mcp?'':'<label>type<select id="kind" translate="no"><option value="">*</option>'+options(['new','reward','paused'])+'</select></label>')+'<p>Days before the snapshot. Default 7.</p>'][index()]
@@ -102,15 +98,28 @@ function consolePage(mcp){
  const i=index(),name=methods[i],args=i===0?{query:$('query').value,min_reward:Number($('minimum').value)}:i===1?{slug:$('slug').value}:{days:Number($('days').value)}
  if($('kind')?.value)args.type=$('kind').value
  const call={jsonrpc:'2.0',id:1,method:'tools/call',params:{name,arguments:args}}
- $('requestLine').textContent=mcp?JSON.stringify(call,null,2):names[i].replace('<slug>',args.slug)+(i===1?'':'?'+new URLSearchParams(args))
- if(mcp&&!example){
- hits=hits.filter(t=>Date.now()-t<60000)
- if(hits.length>=10){$('result').textContent='429 · '+translateUI('Rate limit reached. Try again in one minute.');return}
- hits.push(Date.now())
+
+ const path=mcp?'/api/mcp':i===1?'/api/program/'+encodeURIComponent(args.slug):i===0?'/api/data?format=compact&'+new URLSearchParams(args):'/api/changes?'+new URLSearchParams(args)
+ const node=$('result'),id=crypto.randomUUID()
+ node.dataset.call=id
+ $('requestLine').textContent=mcp?JSON.stringify(call,null,2):'GET '+path
+ $('http').textContent='';node.textContent=''
+ $('copyUrl').onclick=()=>copyResult(location.origin+path)
+ $('copyJson').disabled=true
+ if(example)return
+ const start=performance.now()
+ try{
+  const res=await request(path,mcp?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(call)}:{})
+  if(!node.isConnected||node.dataset.call!==id)return
+  $('http').textContent='HTTP '+res.status+' · '+Math.round(performance.now()-start)+' ms'
+  const json=await res.json()
+  if(!node.isConnected||node.dataset.call!==id)return
+  node.textContent=JSON.stringify(json,null,2)
+  $('copyJson').disabled=false;$('copyJson').onclick=()=>copyResult(node.textContent)
+ }catch{if(node.dataset.call===id)node.textContent=translateUI('Update unavailable')}
  }
- const response=readCatalog(name,args)
- $('result').textContent=JSON.stringify(mcp?{jsonrpc:'2.0',id:1,result:{content:[{type:'text',text:'Notebook'}],structuredContent:response}}:response,null,2)
- }
+ async function copyResult(value){try{await navigator.clipboard.writeText(value);toast('Copied')}catch{prompt(translateUI('Copy'),value)}}
+ $('result').insertAdjacentHTML('beforebegin','<p role="status" id="http"></p>'+actions(btn('Copy URL','copyUrl')+btn('Copy JSON','copyJson')))
  $('method').onchange=params
  $('requestForm').onsubmit=e=>{e.preventDefault();run(false)}
  params()
@@ -141,6 +150,6 @@ Required program identifier.|Identitas program wajib diisi.
 Days before the snapshot. Default 7.|Jumlah hari sebelum snapshot. Standar 7.
 Rate limit reached. Try again in one minute.|Batas tercapai. Coba lagi dalam satu menit.
 Parameters|Parameter
-Use lowercase slugs. Rewards use USD. Dates use UTC. Hidden records are excluded.|Slug memakai huruf kecil. Reward dalam USD. Tanggal memakai UTC. Data tersembunyi dikecualikan.
+Use lowercase slugs. Minimum reward filters USD only. Dates use UTC. Hidden records are excluded.|Slug memakai huruf kecil. Batas minimum hanya untuk USD. Tanggal memakai UTC. Data tersembunyi dikecualikan.
 Invalid input|Masukan tidak valid
 Network unavailable · local snapshot result|Jaringan tidak tersedia · hasil snapshot lokal`.split('\n').map(x=>x.split('|'))
