@@ -13,8 +13,8 @@ function fakeKv() {
     async get(key) {
       return map.has(key) ? map.get(key) : null;
     },
-    async put(key, value) {
-      map.set(key, value);
+    async put(key, value, opts) {
+      map.set(key, value); this.lastOpts=opts;
     },
     async delete(key) {
       map.delete(key);
@@ -44,8 +44,13 @@ test('native KV profile round-trip, conflict, isolation, delete', async () => {
   assert.equal(stale.version, 1);
   assert.equal(stale.profile.entries.x.note, 'hi');
   assert.equal((await kv.getProfile(b)).profile, null);
-  await kv.deleteProfile(a);
-  assert.equal((await kv.getProfile(a)).version, 0);
+  const del=await kv.deleteProfile(a,1);
+  assert.equal(del.version,2);
+  assert.equal((await kv.getProfile(a)).profile,null);
+  const id='a'.repeat(43);
+  await kv.saveAuth('state',id,{state:'s'},600);
+  assert.deepEqual(await kv.takeAuth('state',id),{state:'s'});
+  assert.equal(await kv.takeAuth('state',id),null);
 });
 
 test('adapter serves auth/me and rejects anonymous profile', async () => {

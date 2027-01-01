@@ -8,24 +8,28 @@ when the environment variables are missing.
 
 ## What the code does
 
-- OAuth login with GitHub, Google and X (Twitter OAuth 2.0 with PKCE):
+- OAuth login with GitHub, Google and X, every provider with fresh PKCE S256 and single-use server-side state (10 minutes):
   `GET /api/auth/github|google|x` → provider →
   `GET /api/auth/callback/github|google|x`.
-- A signed state cookie protects the callback; a signed session cookie
-  (`timtamz_session`, HttpOnly, Secure, SameSite=Lax, 30 days) carries
-  provider, account id and public display fields. No provider tokens are
-  stored. `GET /api/auth/me` returns the session user or `null`;
-  `POST /api/auth/logout` clears the session.
-- The notebook profile syncs to KV (Upstash / Vercel KV REST) under one
+- The session cookie (`timtamz_session`, HttpOnly, Secure, SameSite=Lax)
+  is an opaque signed handle; the revocable session record lives in KV
+  for 8 hours. No provider tokens are stored. `GET /api/auth/me`
+  returns the user, a non-secret session binding and expiry, or `null`;
+  profile requests must send that binding as `X-Timtamz-Session`, so a
+  stale tab cannot write into a switched account. Starting a new login
+  or `POST /api/auth/logout` (exact-origin only) revokes the old session.
+- The notebook profile syncs to native Cloudflare KV (binding `TIMTAMZ_KV`; REST env is only a legacy local fallback) under one
   key per account: `timtamz:bounty:user:<provider>:<id>:profile`. The
-  provider and id always come from the verified session cookie, never
+  provider and id always come from the server session record, never
   from the client, so accounts cannot read or write each other.
 - `GET /api/profile` returns `{ version, updatedAt, profile }`.
-  `PUT /api/profile` takes `{ expectedVersion, profile }` and writes
-  atomically (Lua compare-and-set). A stale writer gets
-  `409 { error, version, updatedAt, profile }` with the server copy; the
-  client merges entries by newest `updated` and retries once.
-  `DELETE /api/profile` deletes the signed-in account's profile.
+  `PUT /api/profile` takes `{ expectedVersion, profile }`. A stale writer
+  gets `409 { error, version, updatedAt, profile }`; sync pauses with no
+  automatic merge, and export (version 3) contains both copies.
+  `DELETE /api/profile` takes `{ expectedVersion }` and writes a
+  versioned tombstone. Native KV is eventually consistent with no atomic
+  compare-and-set, so same-second same-account writes remain the known
+  last-write-wins window; no paid Redis is required.
 - Nothing personal is kept in `localStorage`. Signing out or switching
   accounts clears the previous account's local state.
 
@@ -144,7 +148,7 @@ homepage or website fields shown to users.
 ## Notes
 
 - Profile size limit is 512 KB per account; oversized writes get `413`.
-- Sessions last 30 days. Rotating `TIMTAMZ_SESSION_SECRET` signs
+- Sessions last 8 hours. Rotating `TIMTAMZ_SESSION_SECRET` signs
   everyone out.
 - Preview deployments have different hostnames, so OAuth callbacks
   registered for production will not match previews. Test login on

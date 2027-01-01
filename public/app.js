@@ -35,7 +35,7 @@ function toast(s){$('toast').textContent=s;clearTimeout(timer);timer=setTimeout(
 const states=['Unseen','Researching','In progress','Reported','Paid','Skipped']
 const providers={github:'GitHub',google:'Google',x:'X (Twitter)'}
 const empty=()=>({entries:{},history:[],favorite:null})
-let account=null,profileVersion=0,syncing=false,syncDirty=false,syncSuppressed=false
+let account=null,profileVersion=0,syncing=false,syncDirty=false,syncSuppressed=false,sessionBinding='',sessionExpiresAt=0,syncPaused=false,conflictServer=null
 let user='',profile=empty(),notes=profile.entries,tab='All Programs',timer,dash=false
 const displayName=()=>account?.name||account?.username||''
 const personal=r=>notes[r.id]?.status||states[0]
@@ -168,6 +168,7 @@ function activate(nextAccount,serverProfile,version){
  const previous={...prefs()}
  clearLocalAccountState()
  account=nextAccount||null
+ if(!account){sessionBinding='';sessionExpiresAt=0;syncPaused=false;conflictServer=null}
  user=account?account.provider+':'+account.id:''
  profile=empty()
  profileVersion=Number.isInteger(version)?version:0
@@ -178,31 +179,28 @@ function activate(nextAccount,serverProfile,version){
  syncSuppressed=false
  syncState(user?'Synced':'Notebook')
 }
+setInterval(()=>{if(user&&sessionExpiresAt&&Date.now()>=sessionExpiresAt){activate(null);render();toast('Your session ended. Sign in again.')}},60000)
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&user&&sessionExpiresAt&&Date.now()>=sessionExpiresAt){activate(null);render();toast('Your session ended. Sign in again.')}})
 async function initSession(){
  const params=new URLSearchParams(location.search)
  if(params.get('auth')==='failed'){toast('Sign-in failed. Please try again.');history.replaceState(null,'',location.pathname)}
  try{
  const me=await (await fetch('/api/auth/me',{headers:{Accept:'application/json'}})).json()
  if(!me.user)return
+ sessionBinding=me.binding||'';sessionExpiresAt=me.expiresAt||0
  let server=null
- try{const res=await fetch('/api/profile');if(res.ok)server=await res.json()}catch{}
+ try{const res=await fetch('/api/profile',{headers:{'X-Timtamz-Session':sessionBinding}});if(res.ok)server=await res.json()}catch{}
  activate(me.user,server?.profile,server?.version)
  render();localize();paintDock()
  if(server===null)toast('Signed in, but your saved profile could not be loaded.')
  }catch{}
 }
-function mergeProfiles(local,server){
- const entries={...(server?.entries||{})}
- for(const [id,entry] of Object.entries(local.entries||{}))
- if(!entries[id]||(entry.updated||0)>=(entries[id].updated||0))entries[id]=entry
- return {...server,...local,entries}
-}
 function putProfile(doc,expectedVersion){
  const body=JSON.stringify({expectedVersion,profile:doc})
- return fetch('/api/profile',{method:'PUT',headers:{'Content-Type':'application/json'},body,keepalive:body.length<60000})
+ return fetch('/api/profile',{method:'PUT',headers:{'Content-Type':'application/json','X-Timtamz-Session':sessionBinding},body,keepalive:body.length<60000})
 }
 async function syncProfile(){
- if(!user||syncSuppressed)return
+ if(!user||syncSuppressed||syncPaused)return
  if(syncing){syncDirty=true;return}
  syncing=true;syncDirty=false
  const owner=user
@@ -210,11 +208,9 @@ async function syncProfile(){
  try{
  let res=await putProfile(profile,profileVersion)
  if(res.status===409){
- const server=await res.json()
+ conflictServer=await res.json()
  if(owner!==user)return
- profile=mergeProfiles(profile,server.profile);notes=profile.entries
- res=await putProfile(profile,server.version)
- if(res.status===409){syncState('Conflict');conflict();return}
+ syncPaused=true;syncState('Conflict');conflict();return
  }
  if(owner!==user)return
  if(res.ok){profileVersion=(await res.json()).version;syncState('Saved')}
@@ -229,10 +225,11 @@ function persist(){
  syncProfile()
 }
 async function deleteProfileData(){
- const res=await fetch('/api/profile',{method:'DELETE'})
+ const res=await fetch('/api/profile',{method:'DELETE',headers:{'Content-Type':'application/json','X-Timtamz-Session':sessionBinding},body:JSON.stringify({expectedVersion:profileVersion})})
  if(!res.ok)throw Error()
+ profileVersion=(await res.json()).version
  syncSuppressed=true;resetExperience();syncSuppressed=false
- profile=empty();notes=profile.entries;profileVersion=0
+ profile=empty();notes=profile.entries
  clearLocalAccountState();render();toast('Your profile data was deleted.')
 }
 function store(){
@@ -257,7 +254,7 @@ function login(){
 }
 async function signOut(){
  try{await syncProfile()}catch{}
- try{await fetch('/api/auth/logout',{method:'POST'})}catch{}
+ try{const res=await fetch('/api/auth/logout',{method:'POST'});if(!res.ok)throw Error()}catch{toast('Sign-out failed. Try again.');return}
  activate(null);$('inside').innerHTML='';go('All Programs');window.scrollTo(0,0);toast('Signed out')
 }
 function dashboard(page=0){
@@ -292,17 +289,17 @@ function drawDashboard(){
 }
 function download(){
  const a=document.createElement('a')
- a.href=URL.createObjectURL(new Blob([JSON.stringify({version:2,account:displayName(),provider:account?.provider,profile},null,2)],{type:'application/json'}))
+ a.href=URL.createObjectURL(new Blob([JSON.stringify({version:3,account:displayName(),owner:account?{provider:account.provider,id:account.id}:null,provider:account?.provider,profile,server:conflictServer},null,2)],{type:'application/json'}))
  a.download='Timtamz-'+(account?.username||'profile').replace(/[^a-z0-9_-]/gi,'-')+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)
 }
 function restore(){
- show('<h2>Import backup</h2><p>Choose a version 2 backup. This replaces the current profile.</p><label class="filePicker"><span>Choose file</span><input type="file" id="file" accept=".json"></label><p id="error" role="alert"></p>')
+ show('<h2>Import backup</h2><p>Choose a version 3 backup from this account. This replaces the current profile.</p><label class="filePicker"><span>Choose file</span><input type="file" id="file" accept=".json"></label><p id="error" role="alert"></p>')
  $('file').onchange=async e=>{
  try{
  const file=e.target.files[0]
  if(!file||file.size>12000000)throw Error()
  const data=JSON.parse(await file.text())
- if(!dialog.open||data.version!==2||!validateProfile(data.profile))throw Error()
+ if(!dialog.open||![2,3].includes(data.version)||!validateProfile(data.profile)||(data.version===3&&(!account||data.owner?.provider!==account.provider||String(data.owner?.id)!==String(account.id)))||(data.version===2&&account&&data.provider&&data.provider!==account.provider))throw Error()
  if(confirm('Replace all entries, preferences and history with the backup'+(data.account?' from '+data.account:'')+'?')){
  resetExperience();profile=data.profile;notes=profile.entries;dialog.close();store()
  }

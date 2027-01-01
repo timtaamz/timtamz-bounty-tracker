@@ -12,8 +12,9 @@ for small icons, `timtamz-logo-1080.png` master).
 Dynamic routes: `/api/*` (data, program, changes, MCP, auth, profile),
 `/llms.txt`, `/changes`, `/changes.xml`, `/program/<slug>`.
 OAuth callbacks: `/api/auth/callback/github`, `/api/auth/callback/google`,
-`/api/auth/callback/x`. Session cookie `timtamz_session` (HttpOnly,
-Secure, SameSite=Lax); provider tokens are never stored.
+`/api/auth/callback/x`. Session cookie `timtamz_session` (HttpOnly, Secure, SameSite=Lax) is an
+opaque handle to an 8-hour revocable KV session; every provider uses
+PKCE S256 with single-use state; provider tokens are never stored.
 
 ## Console steps (owner, once)
 
