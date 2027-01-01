@@ -2,86 +2,213 @@
 
 # Timtamz Bounty Tracker
 
-Self-hosted bug bounty programs, tracked in one notebook. The tracker lists
-visible programs with their published reward, safe harbour, KYC status,
-scope, status and program score, plus curated lists (highest reward, new in
-7 days, full safe harbour, paused), a Next Target pick from the score, and
-anonymous Community Flags counts. The interface is available in Indonesian
-and English, with light and dark notebook themes.
+[**Open Timtamz Bounty Tracker**](https://timtamz-bounty-tracker.vercel.app) · [Program directory](#program-directory) · [Tools](#eight-notebook-tools) · [API and MCP](#public-routes-and-api) · [Privacy](#privacy-and-safety) · [Maintenance](#maintenance)
 
-## Data
+Self-hosted bug bounty programs, tracked in one notebook.
 
-Program data is read at runtime on the server from the private
-`timtaamz/timtamz-bounty-data` repository (`data/programs.json`,
-`data/manifest.json`, `data/stats.json`, `data/changes.json`) through the
-GitHub Contents API with a read-only token supplied through the
-`GITHUB_DATA_TOKEN` environment variable. Responses are cached in memory for
-about 15 minutes and carry `Cache-Control: public, s-maxage=900,
-stale-while-revalidate`. If the token or data source is unavailable, the API
-serves the empty snapshot in `public/data-fallback.json` and marks the
-response `fallback: true` / `stale: true` instead of pretending to be live.
+Timtamz Bounty Tracker brings published program policies, scope information, safe harbour, identity verification requirements, reward tables and program changes into a single research workspace. It is designed to help researchers read and compare program terms before making decisions, without treating a listing or a score as permission to test.
 
-Hidden/flagged records never leave the server: public pages, the API and
-MCP only expose aggregate counts and anonymous flag entries (status only, no
-company, URL or reason). Private fields such as evidence quotes, internal
-notes and flag reasons are stripped before serialization. There is no
-per-user data in the API or MCP.
+The notebook interface supports Indonesian (Bahasa Indonesia) and English, with light and dark themes. Public program browsing is separate from the personal workspace and does not require an account.
 
-source license). This is a directory only: always check the official program
-policy before acting. Listing here grants no testing permission, and unknown
-KYC never means KYC is not required.
+## At a glance
 
-## Routes
+The figures below describe the source dataset snapshot generated on **1 January 2027 at 00:24:45 UTC (07:24:45 WIB)**. They are not hard-coded live counters; the website reads the current approved data at runtime.
 
-| Route | What it returns |
+| Dataset metric | Count | Meaning |
+| --- | ---: | --- |
+| Total programs | 369 | Active and paused records in the source dataset. |
+| Active | 175 | All records marked active, including hidden records. |
+| Visible active | 171 | Active records available in the public directory. |
+| Paused | 194 | Records marked paused in the dataset. |
+| Full safe harbour | 81 | Active records with full safe harbour recorded. |
+| Published reward tables | 163 | Active records with published reward tables. |
+| Hidden or flagged | 6 | Four active and two paused records withheld from public listings. |
+| Notebook tools | 8 | Program browsing and research utilities. |
+| Interface languages | 2 | Indonesian and English. |
+
+Visible active is a subset of active, not a separate total. Hidden records contribute only to aggregate counts and anonymous flag entries in public responses.
+
+## Start reading
+
+1. Open [Timtamz Bounty Tracker](https://timtamz-bounty-tracker.vercel.app) and check the data snapshot date and availability.
+2. Browse Programs, search for a company, or narrow the directory by status, safe harbour, KYC, reward availability, scope or score.
+3. Open a program and read its recorded policy information, published contact, dates and official program URL.
+4. Compare the listing against the current official policy. Confirm the allowed scope, restrictions, contact method and identity requirements independently.
+5. Review [Changes](#public-routes-and-api) to see recorded updates. A missing event does not prove a policy has remained unchanged.
+
+## Program directory
+
+| Collection | What it shows |
 | --- | --- |
-| `/` | Notebook tracker UI |
-| `/program/<slug>` | Shareable page per visible program |
-| `/changes` | Change history page (new, reward, paused) |
-| `/changes.xml` | RSS feed of changes |
-| `/llms.txt` | Machine-readable summary for AI tools |
-| `/api` | API documentation |
-| `/api/data` | All visible programs, stats, changes, anonymous flag counts |
-| `/api/program/<slug>` | One visible program as JSON |
-| `/api/changes` | Changes as JSON (`days`, `type` filters) |
-| `/api/mcp` | Read-only MCP server (JSON-RPC): `search_programs(query, min_reward)`, `get_program(slug)`, `list_new(days=7)`, rate limited to 60 requests per minute per IP |
+| All Programs | Browse and filter visible program records. |
+| Recently Added | Find programs recorded as new, including the seven-day collection. |
+| Reward Changes | Review recorded changes to published reward information when available. |
+| Highest reward | Sort the relevant listed programs by published maximum reward. |
+| Full safe harbour | Filter active programs with full safe harbour recorded. |
+| Paused | Inspect programs marked paused rather than treating them as active opportunities. |
+| Community Flags | Anonymous flag entries and aggregate counts without the identity, links or reason of hidden programs. |
+| Next Target | A recommendation based on the published policy score for eligible visible active programs, not a safety verdict. |
 
-API responses include the snapshot time, `stale`/`fallback` flags and the
-data credit. Unknown or hidden slugs return 404.
+### Reading a program
 
-## Program score
+| Field | How to interpret it |
+| --- | --- |
+| Status | Active or Paused in the approved snapshot. The official policy may have changed since it was recorded. |
+| Scope | A summary of the recorded scope, not a complete authorization list. |
+| Safe harbour | Full, Partial or Unknown. Read the actual legal and policy terms before relying on this label. |
+| KYC | Required, Not required or Unknown. Unknown is not evidence that identity verification is waived. |
+| Rewards | Published maximum and tiers, where recorded, with the original currency. No payment is promised. |
+| Contact | A published contact, where recorded. The tracker has not verified mailbox existence, ownership or delivery. |
+| Official URL | A reference to the program's own policy for independent review. |
+| Added / Last checked | Recorded dates that help distinguish discovery from policy review. |
+| Score | An information-based ranking with an explanation of its contributing factors. |
 
-Published reward earns 40 points, full safe harbour 25 (partial 10),
-published contact 15, active status 10, and each published reward tier 2
-points up to 10. Hidden and paused programs are unranked and stay out of
-Next Target. The score measures published policy information only; it does
-not guarantee safety, permission or payment.
+### Program score
 
-## What is still a local simulation
+The score reflects the completeness of published policy information. The data layer preserves supplied scores and reasons when present and otherwise calculates them using the following weights:
 
-Sign-in (GitHub / Google / X), per-user notes, statuses, bookmarks,
-watchlist, reminders, report drafts, notifications and the dashboard are a
-local demo: profiles live only in the visitor's browser storage, no real
-account is connected, and nothing is sent anywhere. The header and sign-in
-dialog label this honestly as a local demo/simulation. `BACKEND.md` keeps
-the proposal for real accounts and per-user storage; it is not installed.
+| Component | Maximum points |
+| --- | ---: |
+| Published reward | 40 |
+| Full safe harbour (partial: 10) | 25 |
+| Published contact | 15 |
+| Active status | 10 |
+| Published reward tiers (2 points each) | 10 |
+| **Total** | **100** |
 
-## Layout of this repository
+Hidden and paused programs are not ranked and are excluded from Next Target. A contact contributes points for being recorded, not for being verified. A high score is neither a measure of authorization nor a guarantee of safety or payment.
 
-- `public/` — static notebook UI (`index.html`, UI scripts, `style.css`,
-  `assets/`, favicon, empty `data-fallback.json`). `public/catalog.js`
-  fetches `/api/data` and builds the rows from real records.
-- `api/[...route].js` — serverless entry point for the API and public data
-  routes; `vercel.json` maps `/llms.txt`, `/changes`, `/changes.xml` and
-  `/program/<slug>` onto it.
-- `lib/data.js` — server-side data layer: runtime fetch, normalization,
-  hidden/private stripping, caching, fallback.
-- `lib/handler.js` — routing, API/MCP logic, RSS, llms.txt and the
-  server-rendered program/changes/API pages.
-- `scripts/dev-server.mjs` — local server mirroring the same routes.
-- `tests/api.test.mjs` — data-layer, route and MCP tests.
-- `assets/notebook.svg` — repository hero; `public/assets/tamz.svg` is the
-  Tamz character used in the tracker and as the favicon.
+## Eight notebook tools
 
-Fonts use system font stacks similar to Inter/Manrope/Caveat; no font files
-are bundled in this repository.
+The Tools menu brings together the directory and seven research utilities.
+
+| Tool | Purpose | Limits |
+| --- | --- | --- |
+| 1. Programs | Search, sort and filter the visible catalog; open program details and compare recorded policy information. | Works from an approved snapshot, not a live audit of every policy. |
+| 2. Email checker | Review the format of a contact address and compare its domain with the recorded program information. | No DNS lookup, mailbox verification or delivery check. |
+| 3. Lookup | Find records by company or domain in the loaded public catalog. | Does not scan a website or discover external targets. |
+| 4. Markdown to Gmail | Format a report draft, preview it and copy formatted text or HTML. | No Gmail integration or automatic sending. |
+| 5. Bug bounty dork search | Search loaded program records by company, scope or policy keyword, with policy filters. | Searches the public catalog only, not external search engines. |
+| 6. Toolbox | Count and clean text, remove duplicate lines, format JSON and calculate date differences or estimated net payouts. | Utilities work with supplied input rather than external verification. |
+| 7. Report tracker | Organize manually entered report records, response statuses and outcomes. | No synchronization with external program or reporting services. |
+| 8. Report builder | Prepare a structured report, preview Markdown and export a draft. | Does not submit reports automatically. |
+
+### Account and personal workspace status
+
+The public catalog and server-side data routes are implemented. The repository also contains personal workspace interfaces for notes, bookmarks, watchlists, reminders, drafts, report logs and dashboard views.
+
+**Real authentication and account-backed storage are not connected.** GitHub, Google and X sign-in must not be treated as working OAuth integrations, and cross-device sync, server-backed personal data and background notifications are not available as authenticated services. Account-dependent tools should not be relied on for confidential records or durable storage.
+
+The proposed account and data isolation architecture is documented in [BACKEND.md](BACKEND.md). It is a design reference, not an installed backend.
+
+## Public routes and API
+
+| Method | Route | Purpose |
+| --- | --- | --- |
+| GET | `/` | Notebook tracker and program directory. |
+| GET | `/program` | Index of visible program pages. |
+| GET | `/program/<slug>` | Shareable page for a visible program. |
+| GET | `/changes` | Recorded program additions, reward changes and paused events. |
+| GET | `/changes.xml` | RSS feed of public change events. |
+| GET | `/llms.txt` | Machine-readable overview for AI tools. |
+| GET | `/api` | API documentation. |
+| GET | `/api/data` | Visible catalog, aggregate statistics, changes and anonymous flags. |
+| GET | `/api/program/<slug>` | JSON record for one visible program. |
+| GET | `/api/changes` | JSON change history with optional `days` and `type` filters. |
+| GET / POST | `/api/mcp` | Read-only MCP discovery and JSON-RPC requests. |
+
+API responses include the snapshot timestamp, data credit and `stale` / `fallback` indicators. Hidden or unknown program slugs return 404. Change types are `new`, `reward` and `paused`. The initial dataset contains derived addition and paused events, not an invented historical reward timeline.
+
+### Model Context Protocol (MCP)
+
+The server implements a read-only JSON-RPC interface over HTTP POST. Its discovery endpoint describes the available tools.
+
+| MCP tool | Parameters | Result |
+| --- | --- | --- |
+| `search_programs` | `query`, `min_reward` (optional) | Matching visible program records. |
+| `get_program` | `slug` | One visible program record. |
+| `list_new` | `days` (defaults to 7) | Visible programs added within the selected period. |
+
+The server implements an in-memory limit of 60 MCP requests per minute per IP. The MCP tools do not modify data, submit reports, authenticate users or expose personal workspace contents. Check the snapshot indicators before using any returned information.
+
+## Data architecture
+
+The public website repository contains the interface, data access layer and public route handlers, rather than the full private program dataset.
+
+The server reads approved records at runtime from the private `timtaamz/timtamz-bounty-data` repository via the GitHub Contents API. Its data contract consists of:
+
+| Source file | Purpose |
+| --- | --- |
+| `data/programs.json` | Structured program records. |
+| `data/manifest.json` | Dataset metadata and snapshot timestamp. |
+| `data/stats.json` | Aggregate statistics derived from the records. |
+| `data/changes.json` | Recorded changes in the dataset. |
+
+A repository-scoped, read-only token supplied on the server through `GITHUB_DATA_TOKEN` is used for access. The token is not part of the public client.
+
+The server normalizes records, deduplicates slugs, strips hidden and private information, and caches the public payload for approximately 15 minutes. If a refresh fails, the last available cached payload is marked stale. If no cached payload is available, the empty fallback snapshot is returned with `fallback: true` and `stale: true`. This distinguishes unavailable information from a real directory with zero programs.
+
+The program pages, RSS, llms.txt, API and MCP are based on the same public data layer.
+
+## Privacy and safety
+
+- The tracker is a research directory, not a grant of permission to test or an assurance of a program's legitimacy.
+- Always confirm the current official policy and its permitted scope before taking any action. Paused, unclear or out-of-scope programs should not be treated as authorized targets.
+- Published contacts are not independently verified. Confirm the official reporting channel before sharing anything.
+- Hidden records, private evidence, internal notes, flag reasons and private target lists are excluded from public serialization. Flags expose anonymous entries and aggregate counts, not program identities.
+- Public API and MCP responses contain no personal workspace data. Private data access credentials stay on the server.
+- Personal workspace interfaces are not backed by real accounts or secure server-side storage. Avoid confidential report contents, credentials, personal information or other sensitive material.
+- Drafting and copying report content do not send mail or submit reports.
+
+## Repository guide
+
+| Path | Responsibility |
+| --- | --- |
+| [`assets/notebook.svg`](assets/notebook.svg) | Animated notebook hero used at the top of this README. |
+| [`public/index.html`](public/index.html) | Main notebook interface and page structure. |
+| [`public/style.css`](public/style.css) | Notebook styling, responsive layout and themes. |
+| [`public/catalog.js`](public/catalog.js) | Public data loading, catalog mapping and snapshot state. |
+| [`public/app.js`](public/app.js) | Directory, search, filters, score explanations and account-dependent interface. |
+| [`public/tools.js`](public/tools.js) | Eight-tool workspace and report-related utilities. |
+| [`public/planner.js`](public/planner.js) | Watchlist, calendar, personal dashboard and privacy interfaces. |
+| [`public/experience.js`](public/experience.js) | Command palette, navigation and notebook interactions. |
+| [`public/preferences.js`](public/preferences.js) | Indonesian and English interface text, preferences and notifications interface. |
+| [`public/reader.js`](public/reader.js) | Program, changes, RSS, API, MCP and llms.txt reader views. |
+| [`public/data-fallback.json`](public/data-fallback.json) | Empty fallback snapshot used when public data is unavailable. |
+| [`public/assets/`](public/assets/) | Notebook and character artwork, plus interface assets. |
+| [`api/[...route].js`](api/%5B...route%5D.js) | Entry point for public server requests. |
+| [`lib/data.js`](lib/data.js) | Server-side runtime reads, normalization, privacy filtering and caching. |
+| [`lib/handler.js`](lib/handler.js) | Public pages, API, MCP, RSS and llms.txt responses. |
+| [`tests/api.test.mjs`](tests/api.test.mjs) | Automated tests for the data layer, privacy, routes, MCP and fallback behavior. |
+| [`BACKEND.md`](BACKEND.md) | Proposed account-backed storage and authorization design. |
+
+## Maintenance
+
+The data maintenance workflow is separate from website development. Daily screening is intended to propose changes through a pull request for review, rather than automatically treating newly observed information as approved.
+
+1. Review proposed changes against the program's current official policy and reporting channel.
+2. Keep unknown fields unknown when evidence is insufficient. Do not label a contact verified solely because it is published or has a matching domain.
+3. Preserve stable slugs and accurate status, scope, safe harbour, KYC, reward currency and review dates.
+4. Review the private dataset's manifest, statistics and change records for consistency. Record changes only when supported by evidence.
+5. Confirm that hidden records and private fields remain excluded from all public payloads, including change events.
+6. Review the data pull request before accepting changes into the approved dataset.
+7. When maintaining website code, verify the data layer, public routes, MCP tools, fallback behavior and both interface languages. The automated API tests are documented in [`tests/api.test.mjs`](tests/api.test.mjs).
+
+## More from Timtamz
+
+| Notebook | Focus |
+| --- | --- |
+| [Timtamz Website](https://timtamz.vercel.app) | Personal projects and experiments. |
+| [Timtamz Journal](https://timtamz-journal.vercel.app) | Notes from building and learning. |
+| [Timtamz Network Guide](https://timtamz-network.vercel.app) | Blockchain networks, testnets and learning exercises. |
+| [Timtamz DevTools](https://timtaamz-devtools.vercel.app/) | Browser-based developer utilities. |
+| [Timtamz Mint Notes](https://timtamz-mint.vercel.app) | NFT mint research. |
+| [Timtamz Onchain Detective](https://timtamz-onchain.vercel.app) | Public blockchain data exploration and practice cases. |
+
+## Artwork and credits
+
+The animated notebook hero and Timtamz character are part of the owner's visual identity. The interface uses system font stacks; no font files are bundled in this repository.
+
+The initial program dataset was migrated from the owner's [itskeiko/selfhosted-bounty](https://github.com/itskeiko/selfhosted-bounty) snapshot into the Timtamz Bounty Tracker schema. Program facts and policy references belong to their respective sources, and the owner's dataset attribution is maintained separately with the private data.
+
+The tracker credits Timtamz Bounty Tracker in public data responses. This repository does not contain a project-wide license file; no open-source license is asserted here.
