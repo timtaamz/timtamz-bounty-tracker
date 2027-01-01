@@ -106,12 +106,12 @@ function statistics(){
 }
 function privacy(){
  const q=planner()
- $('planner').innerHTML='<div class="notecards">'+panel('Privacy Center','<p>Local demo only. Anyone using this browser can open these profiles. Never enter confidential data.</p><label class="pref"><input type="checkbox" id="alerts" '+(q.alerts?'checked':'')+'>Reminder badges</label><label class="pref"><input type="checkbox" id="mask" '+(q.mask?'checked':'')+'>Hide earnings on dashboard</label>')+panel('Data controls','<p>Backups contain plain text. Deleting a profile clears this browser only. The simulated sign-in option remains available.</p>'+actions(btn('Export My Data','getBackup')+btn('Import backup','loadBackup')+btn('Delete demo profile','forget')))+'</div>'
+ $('planner').innerHTML='<div class="notecards">'+panel('Privacy Center','<p>Profiles live in this browser only for now. Anyone using this browser can open them. Never enter confidential data.</p><label class="pref"><input type="checkbox" id="alerts" '+(q.alerts?'checked':'')+'>Reminder badges</label><label class="pref"><input type="checkbox" id="mask" '+(q.mask?'checked':'')+'>Hide earnings on dashboard</label>')+panel('Data controls','<p>Backups contain plain text. Deleting a profile clears this browser only. Sign-in is not connected to a real account yet.</p>'+actions(btn('Export My Data','getBackup')+btn('Import backup','loadBackup')+btn('Delete profile','forget')))+'</div>'
  $('alerts').onchange=e=>{q.alerts=e.target.checked;persist();refreshHeader()}
  $('mask').onchange=e=>{q.mask=e.target.checked;persist()}
  $('getBackup').onclick=download;$('loadBackup').onclick=restore
  $('forget').onclick=()=>{
- if(!confirm(translateUI('Delete demo profile')+' · '+users[user]+'?'))return
+ if(!confirm(translateUI('Delete profile')+' · '+users[user]+'?'))return
  if(conflicted)return conflict();resetExperience();try{localStorage.removeItem(storageKey())}catch{return toast('Browser blocked deletion. Check storage settings.')}
  delete memory[user];activate('');$('inside').replaceChildren();go('All Programs');window.scrollTo(0,0);toast('This profile was cleared.')
  }
@@ -189,8 +189,8 @@ Monthly payouts|Bayaran bulanan
 Payment history|Riwayat pembayaran
 Mark a report Paid to see payouts here.|Tandai laporan sebagai Dibayar untuk melihat bayaran di sini.
 Reply rate|Tingkat balasan
-Local demo only. Anyone using this browser can open these profiles. Never enter confidential data.|Hanya demo lokal. Siapa pun yang memakai browser ini bisa membuka profil ini. Jangan masukkan data rahasia.
+Profiles live in this browser only for now. Anyone using this browser can open them. Never enter confidential data.|Profil tersimpan di browser ini saja untuk saat ini. Siapa pun yang memakai browser ini bisa membukanya. Jangan masukkan data rahasia.
 Reminder badges|Lencana pengingat
 Hide earnings on dashboard|Sembunyikan penghasilan di dasbor
-Backups contain plain text. Deleting a profile clears this browser only. The simulated sign-in option remains available.|Cadangan berupa teks biasa. Penghapusan profil hanya berlaku di browser ini. Opsi masuk simulasi tetap tersedia.
-Delete demo profile|Hapus profil demo`.split('\n').map(x=>x.split('|'))
+Backups contain plain text. Deleting a profile clears this browser only. Sign-in is not connected to a real account yet.|Cadangan berupa teks biasa. Penghapusan profil hanya berlaku di browser ini. Opsi masuk simulasi tetap tersedia.
+Delete profile|Hapus profil`.split('\n').map(x=>x.split('|'))

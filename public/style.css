@@ -166,7 +166,7 @@ h1 span{margin-left:.065em}
 @media(max-width:365px){.brand{font-size:22px}header{gap:3px;padding:0 6px}#backup,nav button{font-size:11px}.intro p{font-size:11px}h1{font-size:23px}.stathead strong{font-size:11px}.stathead{font-size:10px}.target .actions button{font-size:11px;padding:7px}.metric span{font-size:9px}}
 [hidden]{display:none!important}
 header{gap:28px}
-.demo{margin-left:auto;font-weight:700;font-size:12px;color:#77571d;background:#fff0bd;border-radius:6px;padding:3px 8px;white-space:nowrap}
+
 #account.paper{position:relative;background:#ffe78a;border:0;border-radius:2px;box-shadow:1px 3px 4px #59391340;transform:rotate(-3deg);font:23px var(--font-pen);padding:6px 19px}
 .paper:before{content:"";position:absolute;background:#e6d7b3b8;width:49%;height:12px;top:-6px;left:24%;transform:rotate(6deg)}
 #account.logged{padding:3px 10px 3px 4px;border-radius:28px}
@@ -204,7 +204,7 @@ header{gap:28px}
 @media(max-width:1000px){#favorites{float:none;justify-content:flex-end}.summary{grid-template-columns:repeat(3,1fr)}}
 @media(max-width:700px){
 header{gap:8px}nav{margin:0}nav button:first-child{display:flex}nav button:last-child{display:none}
-.demo{font-size:10px;padding:3px 5px}
+
 #account.paper{font-size:19px;padding:6px 10px}
 #account svg,#account.logged b{display:none}
 #account.logged{padding:0}
@@ -216,7 +216,7 @@ header{gap:8px}nav{margin:0}nav button:first-child{display:flex}nav button:last-
 .dashhead,.summary{margin:18px 0}
 }
 @media(max-width:420px){nav button:first-child svg{display:none}header{gap:4px}}
-@media(max-width:359px){nav button:first-child{padding:2px;font-size:10px}.demo{font-size:9px}#account.paper{padding:4px 6px}}
+@media(max-width:359px){nav button:first-child{padding:2px;font-size:10px}#account.paper{padding:4px 6px}}
 #toolsNav{display:grid;grid-template-columns:1fr 1.12fr .86fr 1.35fr 1.56fr .86fr 1.13fr 1.12fr;gap:8px;padding:18px 0 3px}
 #toolsNav button{font-size:clamp(12px,.91vw,16px);line-height:1.3;padding:10px 3px;border:1.7px solid var(--ink);box-shadow:2px 3px var(--ink);background:#fffef9;min-height:44px}
 #toolsNav button[aria-pressed=true]{background:#ffdb57;color:#1f3352;transform:rotate(-.55deg)}
@@ -246,7 +246,7 @@ header{gap:8px}nav{margin:0}nav button:first-child{display:flex}nav button:last-
 @media(max-width:1150px){#toolsNav{grid-template-columns:repeat(4,1fr)}}
 @media(max-width:760px){.columns{grid-template-columns:minmax(0,1fr);gap:12px}#workspace .dashhead label{width:100%}#workspace .pair{flex-wrap:wrap}#surface .columns>article:nth-child(2){position:static}.strip{font-size:12px}.mail{padding:12px}}
 @media(max-width:600px){#toolsNav{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;padding-top:12px}#toolsNav button{font-size:11px;padding:7px 3px;min-height:34px;border-width:1.4px;box-shadow:1px 2px var(--ink)}#workspace .actions button{font-size:12px}#surface h3{font-size:19px}#workspace .dashhead h1{font-size:29px}#workspace .dashhead{margin-top:20px}}
-.controls{display:flex;align-items:center;border:1.6px solid var(--ink);padding:4px 6px;gap:5px;border-radius:15px;box-shadow:1px 2px #162e5030;background:#fffdf7}
+.controls{margin-left:auto;display:flex;align-items:center;border:1.6px solid var(--ink);padding:4px 6px;gap:5px;border-radius:15px;box-shadow:1px 2px #162e5030;background:#fffdf7}
 .controls>button{border:0;background:transparent;padding:7px;min-height:34px}
 .controls>button:hover{color:var(--blue);background:#dce9ff}
 #language{font-size:12px;background:#eaf0ff;gap:5px;border-radius:20px}
@@ -273,7 +273,7 @@ html[lang=id] #favorites{float:none;justify-content:flex-end}
 html[lang=id] .intro p{max-width:45vw}
 @media(min-width:1251px) and (max-width:1530px){html[lang=id] #filters{order:4;width:100%}}
 @media(max-width:1100px){header{gap:10px}nav{gap:5px}}
-@media(max-width:925px){nav button:last-child{display:none}.controls{margin-left:auto}.demo{display:none}}
+@media(max-width:925px){nav button:last-child{display:none}.controls{margin-left:auto}}
 @media(max-width:700px){
 header{padding:0 10px;gap:5px}
 header nav{display:none}
@@ -298,7 +298,7 @@ html[lang=id] .stamp b{font-size:0}
 .dark :is(.intro p,.target p,.stathead,.metric span,.strip,#workspace p,.dashhead p,footer,.stamp,.line,#autosave,th,.icon,.alert,small){color:#c0d4ed}
 .dark :is(.target,th,#language,#account.logged,.menu #inside>button[aria-pressed=true],small){background:#223e62}
 .dark .target{background:radial-gradient(#5783ab4a 1px,transparent 1px) 0 0/14px 14px,#1c3551}
-.dark :is(.paper,.sticky,.sample,.demo,.tag,#toolsNav button[aria-pressed=true]){color:#192f4a}
+.dark :is(.paper,.sticky,.sample,.tag,#toolsNav button[aria-pressed=true]){color:#192f4a}
 .dark .tag:not(.gray,.blue,.green,.red){color:#59400c}
 .dark #toolsNav button{background:#20344c;color:var(--ink);border-color:#829bc1;box-shadow:2px 3px #080e16}
 .dark #toolsNav button[aria-pressed=true]{background:#ffdb57;color:#16263d}
@@ -314,7 +314,7 @@ html[lang=id] .stamp b{font-size:0}
 .dark .binding{border-color:#49617c}
 .dark .mail{color:#202124;color-scheme:light}
 .dark #toast{background:#d9eaff;color:#173253}
-.dark .demo,.dark .sample{color:#654408}
+.dark .sample{color:#654408}
 @media(max-width:900px){.dark #list{background:transparent}}
 .filePicker{display:inline-block;position:relative;background:var(--blue);color:var(--paper);padding:9px 13px;border-radius:8px}
 .filePicker input{position:absolute;inset:0;opacity:0;cursor:pointer}

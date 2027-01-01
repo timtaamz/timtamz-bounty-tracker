@@ -46,7 +46,7 @@ function resumeWork(){
  if(l.n===6&&l.uid){const i=work().reports.findIndex(x=>x.uid===l.uid);if(i>=0)tracker(i)}
 }
 function recent(){
- show('<h2>Recently viewed</h2><p>Local demo</p>'+(extras().recent.filter(id=>find(id)).map(id=>'<button class="entry" data-open="'+id+'">'+logo(find(id))+find(id).name+'</button>').join('')||'<p>Open a program to start.</p>'))
+ show('<h2>Recently viewed</h2>'+(extras().recent.filter(id=>find(id)).map(id=>'<button class="entry" data-open="'+id+'">'+logo(find(id))+find(id).name+'</button>').join('')||'<p>Open a program to start.</p>'))
 }
 function snapshot(){
  return structuredClone({entries:notes,history:profile.history,reports:work().reports,bin:extras().bin,forms:extras().forms,last:extras().last,notices:profile.notices})
@@ -156,7 +156,7 @@ function settings(){
  $('settingsDone').onclick=()=>dialog.close();$('tourBtn').onclick=tour
 }
 function tour(i=0){
- const steps=[['Programs','Open a program to compare policies or save a note.'],['Workspace','Use the command palette to jump between tools.'],['Reports','Write a draft, format it, then log a submitted report. Nothing is sent.'],['Dashboard','Sign in to track reminders and payments. This demo saves only on this device.']]
+ const steps=[['Programs','Open a program to compare policies or save a note.'],['Workspace','Use the command palette to jump between tools.'],['Reports','Write a draft, format it, then log a submitted report. Nothing is sent.'],['Dashboard','Sign in to track reminders and payments. Your progress saves only on this device for now.']]
  show('<div class="line">Timtamz · '+(i+1)+' / 4</div><h2>'+steps[i][0]+'</h2><p>'+steps[i][1]+'</p>'+actions(btn('Close','skipTour')+btn(i===3?'Done':'Next','advance',true)))
  $('skipTour').onclick=()=>dialog.close()
  $('advance').onclick=()=>i<3?tour(i+1):dialog.close()
@@ -170,7 +170,7 @@ function paintDock(){
  const i=dash?3:[3,6,7].includes(tool)?2:tool||tab==='My Notes'?1:0
  $('groups').style.setProperty('--position',i)
  Array.from($('groups').children).forEach((el,j)=>el.setAttribute('aria-pressed',i===j))
- $('vbar').innerHTML='<span class="sync"><i></i><span id="syncLabel">'+(user?saveLabel:'Local demo')+'</span></span>'+(user&&extras().last?btn('Continue working','continueBtn'):'')+btn('Quick tour','guide')+'<span class="network">'+(navigator.onLine?'Offline ready':'Offline')+'</span>'
+ $('vbar').innerHTML='<span class="sync"><i></i><span id="syncLabel">'+(user?saveLabel:'Notebook')+'</span></span>'+(user&&extras().last?btn('Continue working','continueBtn'):'')+btn('Quick tour','guide')+'<span class="network">'+(navigator.onLine?'Offline ready':'Offline')+'</span>'
  if($('continueBtn'))$('continueBtn').onclick=resumeWork
  $('guide').onclick=()=>tour()
 }
@@ -255,8 +255,8 @@ Next|Berikutnya
 Load more|Muat lagi
 Open a program to compare policies or save a note.|Buka program untuk membandingkan kebijakan atau menyimpan catatan.
 Use the command palette to jump between tools.|Gunakan palet perintah untuk berpindah alat.
-Write a draft, format it, then log a submitted report. Nothing is sent.|Tulis draf, atur format, lalu catat laporan terkirim. Demo ini tidak mengirim apa pun.
-Sign in to track reminders and payments. This demo saves only on this device.|Masuk untuk memantau pengingat dan bayaran. Demo ini menyimpan data di perangkat ini saja.`.split('\n').map(x=>x.split('|'))
+Write a draft, format it, then log a submitted report. Nothing is sent.|Tulis draf, atur format, lalu catat laporan terkirim. Tidak ada yang terkirim.
+Sign in to track reminders and payments. Your progress saves only on this device for now.|Masuk untuk memantau pengingat dan bayaran. Progresmu tersimpan di perangkat ini saja untuk saat ini.`.split('\n').map(x=>x.split('|'))
 addEventListener('scroll',()=>$('dock').classList.toggle('stuck',scrollY>110),{passive:true})
 document.fonts.ready.then(()=>document.body.classList.remove('loading'))
 setTimeout(()=>document.body.classList.remove('loading'),1400)
