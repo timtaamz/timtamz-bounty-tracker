@@ -1,0 +1,26 @@
+# Timtamz Bounty Tracker on Cloudflare Pages.
+# Static site: public/ · Dynamic routes: functions/[[path]].js
+# Console steps: docs/CLOUDFLARE.md
+name = "timtamz-bounty-tracker"
+pages_build_output_dir = "public"
+compatibility_date = "2025-01-01"
+compatibility_flags = ["nodejs_compat"]
+
+[vars]
+TIMTAMZ_BASE_URL = "https://timtamz-bounty-tracker.pages.dev"
+
+# Native KV for per-account profiles. Create the namespace in the
+# Cloudflare dashboard (Workers & Pages > KV > Create namespace,
+# name: timtamz-bounty-kv), then replace both ids below with the
+# namespace id shown there. The id is not a secret.
+[[kv_namespaces]]
+binding = "TIMTAMZ_KV"
+id = "REPLACE_WITH_KV_NAMESPACE_ID"
+preview_id = "REPLACE_WITH_KV_NAMESPACE_ID"
+
+# Secrets are set in the dashboard / wrangler, never committed:
+#   GITHUB_DATA_TOKEN            read-only private data repo token
+#   TIMTAMZ_SESSION_SECRET       random 32+ bytes
+#   TIMTAMZ_GITHUB_CLIENT_ID / TIMTAMZ_GITHUB_CLIENT_SECRET
+#   TIMTAMZ_GOOGLE_CLIENT_ID / TIMTAMZ_GOOGLE_CLIENT_SECRET
+#   TIMTAMZ_X_CLIENT_ID / TIMTAMZ_X_CLIENT_SECRET
