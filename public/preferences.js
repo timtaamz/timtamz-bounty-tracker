@@ -105,6 +105,7 @@ Check contact|Cek kontak
 Build report|Susun laporan
 Official program URL|URL resmi program
 Report contact|Kontak pelaporan
+Contact not verified|Kontak belum terverifikasi
 Tier|Tingkat
 Up to|Hingga
 Previous maximum|Maksimum sebelumnya

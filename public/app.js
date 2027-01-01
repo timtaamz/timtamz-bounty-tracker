@@ -109,7 +109,7 @@ function detail(r){
  if(r.hidden){show(head+'<div class="alert">Hidden · '+r.status+' · Community flag</div><p>Unverified community report. Excluded from rankings and Next Target. Program name, links and contact details are withheld.</p>');return}
  const url=r.url
  show(head+badge(r.status,'blue')+'<p>Check the official program policy before acting. Listing grants no testing permission.</p>'+
- '<div class="actions"><button class="primary" data-tool="1" data-program="'+r.id+'">Check contact</button><button data-tool="7" data-program="'+r.id+'">Build report</button></div>'+(url?pair('Official program URL',url):'')+(r.contact?pair('Report contact',r.contact):'')+
+ '<div class="actions"><button class="primary" data-tool="1" data-program="'+r.id+'">Check contact</button><button data-tool="7" data-program="'+r.id+'">Build report</button></div>'+(url?pair('Official program URL',url):'')+pair('Report contact',r.contact||'Contact not verified')+
  pair('Scope',r.scope)+pair('Safe harbour',r.safe)+pair('KYC',r.kyc)+pair('Added',r.added||'—')+pair('Last checked',r.lastChecked||'—')+
  '<h3>Reward table · '+r.currency+'</h3>'+(r.rewards.length?'<table><thead><tr><th>Tier</th><th>Up to</th></tr></thead><tbody>'+r.rewards.map(t=>'<tr><td>'+t.label+'</td><td>'+moneyFmt(t.max,r.currency)+'</td></tr>').join('')+'</tbody></table>':'Undisclosed')+(r.old?pair('Previous maximum',moneyFmt(r.old,r.currency)):'')+
  (r.score===null?'<p>Unranked · Paused</p>':'<button class="explain" data-grade="'+r.id+'">Program score · '+r.score+'/100 · Why this score?</button>')+

@@ -4,6 +4,7 @@ import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
 import { mkdtemp, writeFile } from 'node:fs/promises';
+import { existsSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 
@@ -16,6 +17,7 @@ import {
   listChanges,
   mcpCall,
   llmsText,
+  programPage,
   rssText,
   rateLimited,
   _resetRateLimitForTests,
@@ -292,6 +294,38 @@ test('HTTP MCP JSON-RPC', async () => {
     params: { name: 'get_program', arguments: { slug: 'secret-hidden-co' } },
   });
   assert.ok(hidden.error);
+});
+
+test('production routing shape: explicit program function + single-segment rewrite', () => {
+  // Plain Vercel functions do not match multi-segment catch-alls, so
+  // /api/program/<slug> needs its own function file and /program/:slug
+  // must rewrite to a single-segment route carrying the slug as query.
+  const root = new URL('..', import.meta.url);
+  assert.ok(existsSync(new URL('api/program/[slug].js', root)));
+  const vercel = JSON.parse(readFileSync(new URL('vercel.json', root), 'utf8'));
+  const rewrite = vercel.rewrites.find((r) => r.source === '/program/:slug');
+  assert.equal(rewrite.destination, '/api/_program?slug=:slug');
+});
+
+test('missing contact is labeled not verified, never invented', () => {
+  const program = {
+    slug: 'no-contact-co',
+    company: 'No Contact Co',
+    status: 'Paused',
+    safe_harbour: 'Unknown',
+    kyc: 'Unknown',
+    scope: 'Unknown',
+    score: null,
+    added: '2026-12-20',
+    last_checked: '2026-12-28',
+    contact: null,
+    official_url: 'https://example.test/bounty',
+    rewards: [],
+    currency: 'USD',
+    max_reward: null,
+  };
+  const html = programPage(payload, program, 'https://example.test');
+  assert.match(html, /Report contact<\/span><b>Contact not verified<\/b>/);
 });
 
 test('fallback when no data source is configured', async () => {
