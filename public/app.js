@@ -128,12 +128,19 @@ function detail(r){
  $('saved').checked=!!notes[r.id]?.saved
  $('state').value=personal(r)
  $('note').value=notes[r.id]?.note||''
- const autosaveEntry=()=>{entryChange(r);update(r,$('state').value,$('note').value,$('saved').checked,true)}
+ let removed=false
+ const autosaveEntry=()=>{if(removed)return;entryChange(r);update(r,$('state').value,$('note').value,$('saved').checked,true)}
  $('note').oninput=autosaveEntry
  $('state').onchange=$('saved').onchange=autosaveEntry
  $('note').insertAdjacentHTML('afterend','<small id="entrySync">Autosave on</small>')
- $('commit').onclick=()=>{update(r,$('state').value,$('note').value,$('saved').checked);dialog.close()}
- if($('remove'))$('remove').onclick=()=>{if(confirm('Clear this entry? Status history will remain.')){checkpoint();trashEntry(r);update(r,states[0],'',false);dialog.close()}}
+ $('commit').onclick=()=>{if(!removed)update(r,$('state').value,$('note').value,$('saved').checked);dialog.close()}
+ if($('remove'))$('remove').onclick=()=>{
+  const button=$('remove')
+  if(!button.dataset.armed){button.dataset.armed='1';button.textContent='Confirm remove';$('entrySync').textContent='Clear this entry? Status history will remain.';return}
+  removed=true;checkpoint();trashEntry(r)
+  $('note').value='';$('saved').checked=false;$('state').value=states[0];dirtyNote=false
+  update(r,states[0],'',false);dialog.close();toast('Entry removed')
+ }
 }
 $('close').onclick=()=>{if(!leaving)dialog.close()}
 document.addEventListener('click',e=>{

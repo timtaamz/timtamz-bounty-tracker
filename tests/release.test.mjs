@@ -123,3 +123,10 @@ test('revoke all includes sessions no longer shown in device list',async()=>{
  await revokeAllSessions(await read(second),store)
  assert.equal(await read(first),null)
 })
+test('remove entry uses inline confirmation and cannot be resurrected by autosave',async()=>{
+ const app=await readFile('public/app.js','utf8')
+ assert.match(app,/button\.dataset\.armed/)
+ assert.match(app,/removed=true;checkpoint\(\);trashEntry\(r\)/)
+ assert.match(app,/const autosaveEntry=\(\)=>\{if\(removed\)return/)
+ assert.doesNotMatch(app,/\$\('remove'\)\.onclick=\(\)=>\{if\(confirm/)
+})
