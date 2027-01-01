@@ -47,6 +47,14 @@
     {
       "destination": "/api/_terms",
       "source": "/terms"
+    },
+    {
+      "destination": "/api/auth/callback/:provider",
+      "source": "/auth/:provider/callback"
+    },
+    {
+      "destination": "/api/auth/:provider",
+      "source": "/auth/:provider"
     }
   ]
 }
