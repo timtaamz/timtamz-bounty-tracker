@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Timtamz • Bounty Tracker</title>
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css"></head>
+<body class="loading">
+<header><div class="brand"><svg width="36" height="40" viewBox="0 0 36 40" fill="none" stroke="#16365b" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="5" width="26" height="31" rx="4" fill="#357de3"/><path d="M3 11h7M3 18h7M3 25h7M3 31h7"/><path d="M21 5v15l4-3 4 3V5" fill="#ffe177"/><path d="M15 26h10M15 30h6" stroke="white"/></svg>Timtamz</div>
+<nav><button class="current" data-go="All Programs"><i data-i="grid"></i> Tracker</button><button data-go="My Notes"><i data-i="book"></i> My Notes <small id="noteCount">0</small></button></nav>
+<span class="demo">Local demo</span><div class="controls"><button id="bell" aria-label="Notifications"></button><button id="language" aria-haspopup="dialog" aria-label="Language"></button><button id="theme"></button><button id="account"></button></div></header>
+<div class="binding"></div>
+<main><div id="dock"><div id="groups"></div><div class="utilities"><button id="commands" aria-label="Search commands"></button><button id="quickAdd" aria-label="Quick actions">+</button><button id="prefsBtn" aria-label="Settings"></button></div></div><div id="vbar"></div><button id="switcher" aria-expanded="false" aria-controls="toolsNav"></button><div id="toolsNav" aria-label="Notebook tools"></div><section id="reader" hidden></section><section id="workspace" hidden></section>
+<section id="dashboard" hidden></section><div id="public"><div class="spread"><section class="intro"><div><h1 translate="no">Bounty <span>Tracker<svg viewBox="0 0 240 14"><path d="M3 10Q90 -2 237 7M37 12Q102 5 198 11" stroke="#3578d8" stroke-width="3" fill="none" stroke-linecap="round"/></svg></span></h1>
+<p>Self-hosted bug bounty programs, tracked in one notebook.</p></div>
+<div class="doodle"><svg viewBox="0 0 305 150"><g fill="none" stroke="#2c6ed2" stroke-width="3" stroke-linecap="round"><path d="M77 96C-7 104 12 53 40 66S27 119 6 87" stroke-dasharray="5 6"/><path d="M63 86l17 10-17 8M226 43l11-16m-4 24 19-8m-14 17h10"/><path fill="#ffdd6e" stroke="#183757" d="M67 16l4 13 14 4-14 5-4 13-5-13-13-5 13-4zM253 81l4 9 9 4-9 3-4 10-3-10-10-3 10-4z"/></g></svg><img loading="lazy" decoding="async" src="assets/tamz.svg" alt="Tamz"></div>
+</section>
+
+<article class="stats"><div class="stathead"><div class="stamp"><b><i data-i="clock"></i> Data snapshot</b><time id="snapshotTime">Loading…</time></div><span id="totalRecords">— total records</span></div><div id="numbers"></div></article></div><article class="target" id="target"></article>
+<section id="directory">
+<div class="sections"><div id="tabs"></div><div id="favorites"></div></div>
+<div class="tools"><label class="search"><i data-i="search"></i><input id="search" placeholder="Search programs…" aria-label="Search programs"></label><div id="filters"></div>
+<button id="reset" title="Reset filters" aria-label="Reset filters"><i data-i="reset"></i></button>
+<label class="sort"><i data-i="sort"></i><select id="sort" aria-label="Sort programs"><option>Highest score</option><option>Newest first</option><option>Highest reward</option><option>Company A–Z</option><option>Last checked</option></select></label></div>
+<div id="collections"></div><div class="caption"><span id="count" aria-live="polite"></span><span class="sample" id="dataStatus">Loading data…</span><span class="hint">Snapshot totals above are from the original dataset.</span></div>
+<div id="warning"></div><div id="list"></div><div id="more"></div></section>
+</div><footer><span>Timtamz • Bounty Tracker</span><span>Self-hosted bug bounty programs, tracked in one notebook.</span></footer>
+</main>
+<dialog id="modal"><button id="close" aria-label="Close">×</button><div id="inside"></div></dialog>
+<div id="toast" role="status"></div>
+<script src="catalog.js"></script></body></html>

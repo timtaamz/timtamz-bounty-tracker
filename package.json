@@ -1,0 +1,15 @@
+{
+  "description": "Timtamz Bounty Tracker \u2014 self-hosted bug bounty programs in one notebook.",
+  "engines": {
+    "node": ">=18"
+  },
+  "name": "timtamz-bounty-tracker",
+  "private": true,
+  "scripts": {
+    "dev": "node scripts/dev-server.mjs",
+    "start": "node scripts/dev-server.mjs",
+    "test": "node --test tests/*.test.mjs"
+  },
+  "type": "module",
+  "version": "1.0.0"
+}
