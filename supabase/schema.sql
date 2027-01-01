@@ -1,7 +1,7 @@
 -- Timtamz Bounty Tracker — Supabase schema (NOT CONNECTED YET)
 -- Status: prepared only. No Supabase project is linked to this website,
--- no account has been created, and the shipped sign-in is still a labeled
--- local simulation. Run this file only inside the owner's own Supabase
+-- no account has been created. The shipped login is OAuth + KV (see
+-- docs/AUTH-KV-MIGRATION.md). Run this file only inside the owner's own Supabase
 -- project after following docs/SUPABASE-SETUP.md.
 --
 -- Security model: every row belongs to one auth.users.id. Row Level

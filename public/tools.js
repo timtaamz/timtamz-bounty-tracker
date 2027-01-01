@@ -1,4 +1,4 @@
-// Local workspace. Program data comes from /api/data; drafts and reports stay in this browser. Nothing is sent.
+// Workspace. Program data comes from /api/data; drafts and reports sync to the signed-in account. No emails or reports are sent.
 const toolNames=['Programs','Email checker','Lookup','Markdown to Gmail','Bug bounty dork search','Toolbox','Report tracker','Report builder']
 let tool=0
 const esc=v=>escapeText(String(v??'')).replaceAll('"','&quot;').replaceAll("'","&#39;")
@@ -16,13 +16,6 @@ function validWork(w){
  return known(w.selected)&&str(w.scratch)&&w.byId&&Object.entries(w.byId).every(([id,d])=>known(id)&&d&&Array.isArray(d.fields)&&d.fields.length<=9&&d.fields.every(v=>v===null||str(v))&&str(d.mail)&&str(d.contact))&&
  Array.isArray(w.queries)&&w.queries.every(q=>q&&str(q.term)&&policyFields.includes(q.policy))&&
  Array.isArray(w.reports)&&w.reports.every(r=>r&&known(r.id)&&str(r.title)&&str(r.date)&&/^\d{4}-\d\d-\d\d$/.test(r.date)&&replies.includes(r.reply)&&outcomes.includes(r.outcome)&&str(r.amount)&&(!r.amount||Number(r.amount)>=0)&&str(r.memo))
-}
-function persist(){
- clearTimeout(writeJob);writeJob=null
- if(!user)return
- memory[user]=profile
- try{if(!writeLocal())return;if($('autosave'))$('autosave').textContent='Saved locally · '+users[user]}
- catch{syncState('Session only');toast('Storage unavailable. Export before closing.')}
 }
 const marks=['grid','mail','search','send','globe','box','chart','book']
 paths.mail='M2 5h20v14H2zM2 6l10 8L22 6'
@@ -65,10 +58,10 @@ function openTool(n,id){
  if(!n)return
  const personalOnly=[3,6,7].includes(n)
  const picker=[1,3,6,7].includes(n)
- $('workspace').innerHTML='<div class="dashhead"><div><div class="line">Notebook / 0'+(n+1)+' · Workspace</div><h1>'+toolNames[n]+'</h1></div>'+(picker?'<label>Program<select id="program">'+programs(work().selected)+'</select></label>':'')+'</div><div class="strip"><span id="autosave">'+(user?'Local simulation · '+users[user]:'Guest · Sign in for personal data')+'</span><span>Use fictional details only. No emails or reports are sent.</span></div><div id="surface"></div>'
+ $('workspace').innerHTML='<div class="dashhead"><div><div class="line">Notebook / 0'+(n+1)+' · Workspace</div><h1>'+toolNames[n]+'</h1></div>'+(picker?'<label>Program<select id="program">'+programs(work().selected)+'</select></label>':'')+'</div><div class="strip"><span id="autosave">'+(user?saveLabel+' · '+escapeText(displayName()):'Guest · Sign in for personal data')+'</span><span>Use fictional details only. No emails or reports are sent.</span></div><div id="surface"></div>'
  if(picker)$('program').onchange=e=>openTool(n,e.target.value)
  if(personalOnly&&!user){
- $('surface').innerHTML=panel('Your personal workspace','<p>Try this tool with a simulated profile. Drafts and reports stay in this browser.</p>'+actions(btn('Sign in to continue','enter',true)))
+ $('surface').innerHTML=panel('Your personal workspace','<p>Sign in to use this tool. Drafts and reports sync to your account.</p>'+actions(btn('Sign in to continue','enter',true)))
  $('enter').onclick=()=>{const id=work().selected;login(()=>openTool(n,id))}
  return
  }

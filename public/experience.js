@@ -1,5 +1,5 @@
-// UI state is local to the selected simulated identity.
-let pageLimit=8,searchJob,writeJob,entrySession='',dirtyNote=false,undoStack=[],redoStack=[],saveLabel='Local only'
+// UI state belongs to the signed-in account and syncs via /api/profile.
+let pageLimit=8,searchJob,writeJob,entrySession='',dirtyNote=false,undoStack=[],redoStack=[],saveLabel='Synced'
 const viewDefault=()=>({compact:false,reduce:false,order:[0,1,2,3,4,5,6],hidden:[]})
 const extras=()=>profile.ui??={view:viewDefault(),recent:[],forms:{},bin:[],last:null}
 const ensureKey=r=>r.uid??=crypto.randomUUID()
@@ -25,7 +25,7 @@ function queueWrite(){
 function flush(){if(writeJob&&user){clearTimeout(writeJob);writeJob=null;persist()}}
 function resetExperience(){
  $("conflictBar")?.remove()
- flush();undoStack=[];redoStack=[];entrySession='';dirtyNote=false;saveLabel='Local only';clearTimeout(searchJob)
+ flush();undoStack=[];redoStack=[];entrySession='';dirtyNote=false;saveLabel='Synced';clearTimeout(searchJob)
 }
 window.addEventListener('pagehide',flush)
 document.addEventListener('visibilitychange',()=>{if(document.hidden)flush();else{refreshHeader();paintDock()}})
@@ -151,12 +151,12 @@ function palette(){
 }
 function settings(){
  const v=extras().view
- show('<h2>Settings</h2><p>'+ (user?users[user]:'Guest')+' · Local simulation</p>'+[['compact','Compact mode'],['reduce','Reduce motion']].map(([k,s])=>'<label class="pref"><input type="checkbox" id="'+k+'" '+(v[k]?'checked':'')+'>'+s+'</label>').join('')+pair('Ctrl / ⌘ + K','Command palette')+pair('/','Search programs')+pair('Alt + N','Quick actions')+pair('Ctrl + Z / Y','Undo / Redo')+actions(btn('Quick tour','tourBtn')+btn('Done','settingsDone',true)))
+ show('<h2>Settings</h2><p>'+(user?escapeText(displayName())+' · '+providers[account.provider]:'Guest')+'</p>'+[['compact','Compact mode'],['reduce','Reduce motion']].map(([k,s])=>'<label class="pref"><input type="checkbox" id="'+k+'" '+(v[k]?'checked':'')+'>'+s+'</label>').join('')+pair('Ctrl / ⌘ + K','Command palette')+pair('/','Search programs')+pair('Alt + N','Quick actions')+pair('Ctrl + Z / Y','Undo / Redo')+actions(btn('Quick tour','tourBtn')+btn('Done','settingsDone',true)))
  for(const k of ['compact','reduce'])$(k).onchange=e=>{v[k]=e.target.checked;paintDock();if(user)persist();else try{localStorage.setItem('tt.guest.view',JSON.stringify(v))}catch{}}
  $('settingsDone').onclick=()=>dialog.close();$('tourBtn').onclick=tour
 }
 function tour(i=0){
- const steps=[['Programs','Open a program to compare policies or save a note.'],['Workspace','Use the command palette to jump between tools.'],['Reports','Write a draft, format it, then log a submitted report. Nothing is sent.'],['Dashboard','Sign in to track reminders and payments. Your progress saves only on this device for now.']]
+ const steps=[['Programs','Open a program to compare policies or save a note.'],['Workspace','Use the command palette to jump between tools.'],['Reports','Write a draft, format it, then log a submitted report. Nothing is sent.'],['Dashboard','Sign in to track reminders and payments. Your progress syncs to your account.']]
  show('<div class="line">Timtamz · '+(i+1)+' / 4</div><h2>'+steps[i][0]+'</h2><p>'+steps[i][1]+'</p>'+actions(btn('Close','skipTour')+btn(i===3?'Done':'Next','advance',true)))
  $('skipTour').onclick=()=>dialog.close()
  $('advance').onclick=()=>i<3?tour(i+1):dialog.close()
@@ -184,7 +184,7 @@ function loadGuestView(){
 function startV2(){
  if(!user)loadGuestView()
  $('groups').innerHTML=categories.map((s,i)=>'<button>'+icon(['grid','box','book','chart','save'][i],17)+s+'</button>').join('')
- Array.from($('groups').children).forEach((el,i)=>el.onclick=()=>choices(categories[i],groups[i].map(([n,f])=>[n==='Sign in'&&user?users[user]:n,f])))
+ Array.from($('groups').children).forEach((el,i)=>el.onclick=()=>choices(categories[i],groups[i].map(([n,f])=>[n==='Sign in'&&user?displayName():n,f])))
  $('commands').innerHTML=icon('search')+'<kbd>Ctrl K</kbd>'
  $('prefsBtn').innerHTML=icon('layers')
  $('commands').onclick=palette;$('quickAdd').onclick=()=>choices('Quick actions',quickList());$('prefsBtn').onclick=settings
@@ -208,7 +208,7 @@ function startV2(){
 }
 const labelsV2=`Dashboard|Dasbor
 Discard draft|Buang draf
-Another tab changed this profile. Export your edits before reloading.|Tab lain mengubah profil ini. Ekspor perubahan sebelum memuat ulang.
+This profile changed on another device. Export your edits before reloading.|Profil ini berubah di perangkat lain. Ekspor perubahan sebelum memuat ulang.
 Reload|Muat ulang
 Conflict|Konflik
 Workspace|Ruang kerja
@@ -225,7 +225,7 @@ Open a program to start.|Buka program untuk memulai.
 Quick tour|Panduan singkat
 Offline ready|Siap offline
 Offline|Luring
-Local only|Hanya lokal
+Synced|Tersinkron
 Session only|Hanya sesi ini
 Saving…|Menyimpan…
 Draft restored|Draf dipulihkan
@@ -256,49 +256,21 @@ Load more|Muat lagi
 Open a program to compare policies or save a note.|Buka program untuk membandingkan kebijakan atau menyimpan catatan.
 Use the command palette to jump between tools.|Gunakan palet perintah untuk berpindah alat.
 Write a draft, format it, then log a submitted report. Nothing is sent.|Tulis draf, atur format, lalu catat laporan terkirim. Tidak ada yang terkirim.
-Sign in to track reminders and payments. Your progress saves only on this device for now.|Masuk untuk memantau pengingat dan bayaran. Progresmu tersimpan di perangkat ini saja untuk saat ini.`.split('\n').map(x=>x.split('|'))
+Sign in to track reminders and payments. Your progress syncs to your account.|Masuk untuk memantau pengingat dan bayaran. Progresmu tersinkron ke akunmu.`.split('\n').map(x=>x.split('|'))
 addEventListener('scroll',()=>$('dock').classList.toggle('stuck',scrollY>110),{passive:true})
 document.fonts.ready.then(()=>document.body.classList.remove('loading'))
 setTimeout(()=>document.body.classList.remove('loading'),1400)
-let baseline=null,conflicted=false
 function conflict(){
- conflicted=true;syncState('Conflict')
+ syncState('Conflict')
  if($('conflictBar'))return
  const message=document.createElement('div')
  message.id='conflictBar';message.className='alert'
- message.innerHTML='Another tab changed this profile. Export your edits before reloading.'+actions(btn('Export My Data','rescue')+btn('Reload','refreshProfile'))
+ message.innerHTML='This profile changed on another device. Export your edits before reloading.'+actions(btn('Export My Data','rescue')+btn('Reload','refreshProfile'))
  $('dock').after(message)
  $('rescue').onclick=download
  $('refreshProfile').onclick=()=>location.reload()
- toast('Another tab changed this profile. Export your edits before reloading.')
+ toast('This profile changed on another device. Export your edits before reloading.')
 }
-function writeLocal(){
- if(!user)return false
- if(conflicted||localStorage.getItem(storageKey())!==baseline){conflict();return false}
- const data=JSON.stringify(profile)
- if(data!==baseline)localStorage.setItem(storageKey(),data)
- baseline=data
- syncState('Saved locally')
- return true
-}
-function reconcile(){
- if(!user||conflicted)return
- try{
- const raw=localStorage.getItem(storageKey())
- if(raw===baseline)return
- if(writeJob||dialog.open||document.activeElement?.matches('textarea,input,select'))return conflict()
- if(!raw){delete memory[user];activate('');go('All Programs');return}
- const next=JSON.parse(raw)
- if(!validateProfile(next))return conflict()
- baseline=raw;profile=memory[user]=next;notes=profile.entries
- undoStack=[];redoStack=[]
- if(tool)openTool(tool);else render()
- syncState('Saved locally')
- }catch{syncState('Session only')}
-}
-addEventListener('storage',e=>{if(user&&e.key===storageKey())reconcile()})
-addEventListener('focus',reconcile)
-setInterval(()=>{if(user&&!document.hidden)reconcile()},30000)
 const portrait=document.querySelector('.doodle img')
 const sprite=portrait.src
 let drawn=''

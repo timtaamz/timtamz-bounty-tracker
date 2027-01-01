@@ -3,9 +3,9 @@
 Status: **prepared, not connected.** This repository contains the database
 schema (`supabase/schema.sql`) and this checklist only. No Supabase account
 or project has been created for Timtamz Bounty Tracker, no keys exist in
-Vercel, and the sign-in in the shipped UI is still a labeled local
-simulation. Real login and per-user sync start only after the owner
-completes the steps below and the demo adapter is replaced in code.
+Vercel. The shipped login is OAuth + KV (see
+`docs/AUTH-KV-MIGRATION.md`); this Supabase design is an unconnected
+alternative and is not required for sign-in or per-user sync.
 
 ## What the owner must provide
 
