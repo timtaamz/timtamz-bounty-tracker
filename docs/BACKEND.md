@@ -6,7 +6,7 @@
 > Real OAuth login (GitHub, Google, X) and per-account profile sync to
 > KV are implemented in `lib/auth.js` and `lib/kv.js`; they go live
 > after the owner console steps in `docs/AUTH-KV-MIGRATION.md`. The
-> Supabase design below (`supabase/schema.sql`,
+> Supabase design below (`docs/supabase/schema.sql`,
 > `docs/SUPABASE-SETUP.md`) is a prepared alternative that is not
 > connected.
 

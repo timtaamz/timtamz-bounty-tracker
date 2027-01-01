@@ -1,4 +1,4 @@
-<img width="100%" src="assets/notebook.svg" alt="Timtamz Bounty Tracker">
+<img width="100%" src="docs/assets/notebook.svg" alt="Timtamz Bounty Tracker">
 
 # Timtamz Bounty Tracker
 
@@ -162,7 +162,7 @@ The program pages, RSS, llms.txt, API and MCP are based on the same public data 
 
 | Path | Responsibility |
 | --- | --- |
-| [`assets/notebook.svg`](assets/notebook.svg) | Animated notebook hero used at the top of this README. |
+| [`docs/assets/notebook.svg`](docs/assets/notebook.svg) | Animated notebook hero used at the top of this README. |
 | [`public/index.html`](public/index.html) | Main notebook interface and page structure. |
 | [`public/style.css`](public/style.css) | Notebook styling, responsive layout and themes. |
 | [`public/catalog.js`](public/catalog.js) | Public data loading, catalog mapping and snapshot state. |
@@ -178,7 +178,7 @@ The program pages, RSS, llms.txt, API and MCP are based on the same public data 
 | [`lib/data.js`](lib/data.js) | Server-side runtime reads, normalization, privacy filtering and caching. |
 | [`lib/handler.js`](lib/handler.js) | Public pages, API, MCP, RSS and llms.txt responses. |
 | [`tests/api.test.mjs`](tests/api.test.mjs) | Automated tests for the data layer, privacy, routes, MCP and fallback behavior. |
-| [`BACKEND.md`](BACKEND.md) | Proposed account-backed storage and authorization design. |
+| [`docs/BACKEND.md`](docs/BACKEND.md) | Proposed account-backed storage and authorization design. |
 
 ## 9. Maintenance
 
@@ -209,4 +209,4 @@ The animated notebook hero and Timtamz character are part of the owner's visual 
 
 The initial program dataset was migrated from the owner's earlier tracker snapshot into the Timtamz Bounty Tracker schema. Program facts and policy references belong to their respective sources, and the owner's dataset attribution is maintained separately with the private data.
 
-The tracker credits Timtamz Bounty Tracker in public data responses. This repository does not contain a project-wide license file; no open-source license is asserted here.
+The tracker credits Timtamz Bounty Tracker in public data responses. This project is licensed under the [MIT License](LICENSE).

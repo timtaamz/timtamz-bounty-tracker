@@ -1,7 +1,7 @@
 # Supabase setup — not connected yet
 
 Status: **prepared, not connected.** This repository contains the database
-schema (`supabase/schema.sql`) and this checklist only. No Supabase account
+schema (`docs/supabase/schema.sql`) and this checklist only. No Supabase account
 or project has been created for Timtamz Bounty Tracker, no keys exist in
 Vercel. The shipped login is OAuth + KV (see
 `docs/AUTH-KV-MIGRATION.md`); this Supabase design is an unconnected
@@ -20,7 +20,7 @@ alternative and is not required for sign-in or per-user sync.
 ## Connection steps
 
 1. Create the Supabase project in the owner's account.
-2. In the Supabase SQL editor, run `supabase/schema.sql` once. It creates
+2. In the Supabase SQL editor, run `docs/supabase/schema.sql` once. It creates
    `user_notes`, `user_program_states`, and `user_reports`, enables Row
    Level Security, revokes anonymous access, and restricts every row to
    `auth.uid() = user_id`.
