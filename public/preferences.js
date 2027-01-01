@@ -113,6 +113,8 @@ Personal notes|Catatan pribadi
 Write a private note…|Tulis catatan pribadi…
 Save entry|Simpan entri
 Remove entry|Hapus entri
+Confirm remove|Konfirmasi hapus
+Entry removed|Entri dihapus
 Unseen|Belum dilihat
 Researching|Sedang diteliti
 In progress|Sedang dikerjakan
