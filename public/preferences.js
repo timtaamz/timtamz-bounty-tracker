@@ -130,6 +130,9 @@ Continue with GitHub|Lanjutkan dengan GitHub
 Continue with Google|Lanjutkan dengan Google
 Continue with X|Lanjutkan dengan X
 Public profile only|Profil publik saja
+Privacy Policy|Kebijakan Privasi
+Terms of Service|Persyaratan Layanan
+We only read your public profile (name & avatar). No email, no posting, nothing else.|Kami hanya membaca profil publikmu (nama & avatar). Tanpa email, tanpa posting, tanpa yang lain.
 Sign out all devices|Keluar dari semua perangkat
 Continue as guest|Lanjut sebagai tamu
 My Dashboard|Dasbor Saya
@@ -401,6 +404,7 @@ function refreshHeader(){
  if(tool===7&&$('review'))$('review').innerHTML=formatted(markdown()||'Your report preview will appear here.')
  }
  document.documentElement.lang=lang
+ document.querySelectorAll('footer a[href^="/privacy"],footer a[href^="/terms"]').forEach(a=>a.href=a.pathname+'?lang='+lang)
  document.documentElement.classList.toggle('dark',dark)
  const count=user?due().length+notices().filter(n=>!n.read).length:0
  if(count>Number($('bell').dataset.prev||0))motion($('bell'),'ring')
