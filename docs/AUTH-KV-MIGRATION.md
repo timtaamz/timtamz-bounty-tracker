@@ -9,11 +9,11 @@ when the environment variables are missing.
 ## What the code does
 
 - OAuth login with GitHub, Google and X, every provider with fresh PKCE S256 and single-use server-side state (10 minutes):
-  `GET /api/auth/github|google|x` → provider →
-  `GET /api/auth/callback/github|google|x`.
+  `GET /auth/google|github|twitter` → provider →
+  `GET /auth/github/callback|google|x`.
 - The session cookie (`timtamz_session`, HttpOnly, Secure, SameSite=Lax)
   is an opaque signed handle; the revocable session record lives in KV
-  for 8 hours. No provider tokens are stored. `GET /api/auth/me`
+  for 30 days. No provider tokens are stored. `GET /api/auth/me`
   returns the user, a non-secret session binding and expiry, or `null`;
   profile requests must send that binding as `X-Timtamz-Session`, so a
   stale tab cannot write into a switched account. Starting a new login
@@ -41,10 +41,9 @@ secrets: never commit them, never paste them in chat or issues.
 
 | Name | Value |
 | --- | --- |
-| `TIMTAMZ_SESSION_SECRET` | Random secret, at least 32 characters (e.g. `openssl rand -hex 32`) |
-| `TIMTAMZ_GITHUB_CLIENT_ID` / `TIMTAMZ_GITHUB_CLIENT_SECRET` | GitHub OAuth app credentials |
-| `TIMTAMZ_GOOGLE_CLIENT_ID` / `TIMTAMZ_GOOGLE_CLIENT_SECRET` | Google OAuth web client credentials |
-| `TIMTAMZ_X_CLIENT_ID` / `TIMTAMZ_X_CLIENT_SECRET` | X OAuth 2.0 client credentials |
+| `GITHUB_CLIENT_ID` / `GITHUB_CLIENT_SECRET` | GitHub OAuth app credentials |
+| `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` | Google OAuth web client credentials |
+| `TWITTER_CLIENT_ID` / `TWITTER_CLIENT_SECRET` | X OAuth 2.0 client credentials |
 | `TIMTAMZ_KV_REST_API_URL` / `TIMTAMZ_KV_REST_API_TOKEN` | KV REST endpoint and token |
 | `TIMTAMZ_BASE_URL` | Optional. Only when the public origin differs from the request host, e.g. a custom domain: `https://timtamz-bounty-tracker.vercel.app` |
 
@@ -95,7 +94,7 @@ it only after the new login is verified and the owner approves):
 - GitHub (Settings → Developer settings → OAuth Apps): application name
   `Timtamz Bounty Tracker`, homepage
   `https://timtamz-bounty-tracker.vercel.app`, authorization callback
-  URL `https://timtamz-bounty-tracker.vercel.app/api/auth/callback/github`.
+  URL `https://timtamz-bounty-tracker.vercel.app/auth/github/callback`.
   GitHub allows one callback URL per OAuth app: if the legacy callback
   must stay live during transition, create a second OAuth app named
   Timtamz Bounty Tracker for the new domain instead of editing the old
@@ -105,11 +104,11 @@ it only after the new login is verified and the owner approves):
   updated, authorized domain `timtamz-bounty-tracker.vercel.app` (add
   the custom domain too if one is used). Then Credentials → the web
   OAuth client: add authorized redirect URI
-  `https://timtamz-bounty-tracker.vercel.app/api/auth/callback/google`
+  `https://timtamz-bounty-tracker.vercel.app/auth/google/callback`
   (Google allows several redirect URIs on one client).
 - X (developer portal → app → User authentication settings): app name
   `Timtamz Bounty Tracker`, callback URI
-  `https://timtamz-bounty-tracker.vercel.app/api/auth/callback/x`,
+  `https://timtamz-bounty-tracker.vercel.app/auth/twitter/callback`,
   website URL `https://timtamz-bounty-tracker.vercel.app`, type of app
   "Web App, Automated App or Bot" (confidential client), permissions
   read-only. X allows several callback URIs.
@@ -148,7 +147,6 @@ homepage or website fields shown to users.
 ## Notes
 
 - Profile size limit is 512 KB per account; oversized writes get `413`.
-- Sessions last 8 hours. Rotating `TIMTAMZ_SESSION_SECRET` signs
   everyone out.
 - Preview deployments have different hostnames, so OAuth callbacks
   registered for production will not match previews. Test login on

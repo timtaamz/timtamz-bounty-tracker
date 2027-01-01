@@ -11,8 +11,8 @@ for small icons, `timtamz-logo-1080.png` master).
 
 Dynamic routes: `/api/*` (data, program, changes, MCP, auth, profile),
 `/llms.txt`, `/changes`, `/changes.xml`, `/program/<slug>`.
-OAuth callbacks: `/api/auth/callback/github`, `/api/auth/callback/google`,
-`/api/auth/callback/x`. Session cookie `timtamz_session` (HttpOnly, Secure, SameSite=Lax) is an
+OAuth callbacks: `/auth/google/callback`, `/auth/github/callback`,
+`/auth/twitter/callback`. Session cookie `timtamz_session` (HttpOnly, Secure, SameSite=Lax) is an
 opaque handle to an 8-hour revocable KV session; every provider uses
 PKCE S256 with single-use state; provider tokens are never stored.
 
@@ -29,21 +29,20 @@ PKCE S256 with single-use state; provider tokens are never stored.
 3. Pages project → Settings → Environment variables (Production and
    Preview), values set by the owner only, never committed:
    `GITHUB_DATA_TOKEN` (read-only, private data repo only),
-   `TIMTAMZ_SESSION_SECRET` (random 32+ bytes),
-   `TIMTAMZ_GITHUB_CLIENT_ID`, `TIMTAMZ_GITHUB_CLIENT_SECRET`,
-   `TIMTAMZ_GOOGLE_CLIENT_ID`, `TIMTAMZ_GOOGLE_CLIENT_SECRET`,
-   `TIMTAMZ_X_CLIENT_ID`, `TIMTAMZ_X_CLIENT_SECRET`.
+   `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET`,
+   `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`,
+   `TWITTER_CLIENT_ID`, `TWITTER_CLIENT_SECRET`.
    `TIMTAMZ_BASE_URL` already comes from `wrangler.toml`; change it there
    if a custom domain is attached later.
 4. OAuth apps, all named **Timtamz Bounty Tracker** with the Timtamz
    character logo:
    - GitHub OAuth App: homepage `https://timtamz-bounty-tracker.pages.dev`,
-     callback `https://timtamz-bounty-tracker.pages.dev/api/auth/callback/github`.
+     callback `https://timtamz-bounty-tracker.pages.dev/auth/github/callback`.
    - Google Cloud OAuth client (Web): consent screen app name
      "Timtamz Bounty Tracker", logo `timtamz-logo-512.png`, authorized
-     redirect URI `https://timtamz-bounty-tracker.pages.dev/api/auth/callback/google`.
+     redirect URI `https://timtamz-bounty-tracker.pages.dev/auth/google/callback`.
    - X developer app: callback
-     `https://timtamz-bounty-tracker.pages.dev/api/auth/callback/x`,
+     `https://timtamz-bounty-tracker.pages.dev/auth/twitter/callback`,
      website `https://timtamz-bounty-tracker.pages.dev`.
 5. Preview deployment first: check `/`, `/llms.txt`, `/api/data`,
    `/api/mcp`, `/changes.xml`, one `/program/<slug>`, sign in with each

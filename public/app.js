@@ -33,7 +33,7 @@ const find=id=>rows.find(r=>r.id===id)
 const visible=rows.filter(r=>!r.hidden)
 function toast(s){$('toast').textContent=s;clearTimeout(timer);timer=setTimeout(()=>$('toast').textContent='',3500)}
 const states=['Unseen','Researching','In progress','Reported','Paid','Skipped']
-const providers={github:'GitHub',google:'Google',x:'X (Twitter)'}
+const providers={google:'Google',github:'GitHub',twitter:'X'}
 const empty=()=>({entries:{},history:[],favorite:null})
 let account=null,profileVersion=0,syncing=false,syncDirty=false,syncSuppressed=false,sessionBinding='',sessionExpiresAt=0,syncPaused=false,conflictServer=null
 let user='',profile=empty(),notes=profile.entries,tab='All Programs',timer,dash=false
@@ -247,10 +247,16 @@ function update(r,status,note,saved,quiet=false){
 }
 const avatar=()=>account?.avatar&&account.avatar.startsWith('https://')?'<img class="avatar" src="'+escapeText(account.avatar).replaceAll('"','&quot;')+'" alt="">':'<span class="avatar '+escapeText(account?.provider||'')+'">'+escapeText((displayName()[0]||'?').toUpperCase())+'</span>'
 function login(){
- show('<div class="signin"><div class="line">'+icon('book')+' Timtamz Bounty Tracker</div><h2>Sign in to your notebook</h2><p>Keep your saved programs, notes and progress together, synced to your account.</p><button class="provider" id="github"><img width="22" height="22" src="assets/github.svg" alt=""><span>Continue with GitHub</span></button><button class="provider" id="google"><img width="22" height="22" src="assets/google.svg" alt=""><span>Continue with Google</span></button><button class="provider" id="x"><img width="22" height="22" src="assets/x.svg" alt=""><span>Continue with X (Twitter)</span></button><button id="guest">Continue as guest</button></div>')
+ show('<div class="signin"><div class="line">'+icon('book')+' Timtamz Bounty Tracker</div><h2>Sign in</h2><p>Public profile only. Keep your saved programs, notes and progress together, synced to your account.</p><button class="provider" id="google"><img width="22" height="22" src="assets/google.svg" alt=""><span>Continue with Google</span></button><button class="provider" id="github"><img width="22" height="22" src="assets/github.svg" alt=""><span>Continue with GitHub</span></button><button class="provider" id="twitter"><img width="22" height="22" src="assets/x.svg" alt=""><span>Continue with X</span></button><button id="guest">Continue as guest</button></div>')
  dialog.className='login'
  $('guest').onclick=()=>dialog.close()
- for(const id in providers)$(id).onclick=()=>{location.href='/api/auth/'+id}
+ for(const id in providers)$(id).onclick=()=>{location.href='/auth/'+id}
+}
+async function revokeAllDevices(){
+ if(!confirm('Sign out on all devices?'))return
+ const res=await fetch('/api/auth/sessions/revoke-all',{method:'POST'})
+ if(!res.ok){toast('Could not sign out all devices.');return}
+ activate(null);go('All Programs');toast('Signed out on all devices')
 }
 async function signOut(){
  try{await syncProfile()}catch{}
@@ -334,7 +340,7 @@ function accountUI(){
 $('account').onclick=()=>{
  if(!user)return login()
  const items=[['grid','My Dashboard',dashboard],['save','Saved Programs',()=>go('Saved Programs')],['book','My Notes',()=>go('My Notes')],['box','Export My Data',download],['arrow','Sign Out',signOut]]
- items.push(['eye','Watchlist',()=>dashboard(1)],['clock','Calendar',()=>dashboard(2)],['cash','Earnings',()=>dashboard(3)],['shield','Privacy Center',()=>dashboard(5)])
+ items.push(['eye','Watchlist',()=>dashboard(1)],['clock','Calendar',()=>dashboard(2)],['cash','Earnings',()=>dashboard(3)],['shield','Privacy Center',()=>dashboard(5)],['reset','Sign out all devices',revokeAllDevices])
  show('<div class="pick">'+avatar()+'<h2 translate="no">'+escapeText(displayName())+'</h2></div><p>Timtamz Bounty Tracker · '+providers[account.provider]+'</p>'+items.map(([i,label],n)=>'<button id="menu'+n+'">'+icon(i)+label+'</button>').join(''))
  dialog.className='menu'
  items.forEach((item,i)=>$('menu'+i).onclick=()=>{dialog.close();item[2]()})

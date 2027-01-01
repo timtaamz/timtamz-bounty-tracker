@@ -12,6 +12,8 @@ import {
   readSession,
   createSession,
   revokeSession,
+  listDeviceSessions,
+  revokeAllSessions,
   parseCookies,
 } from '../lib/auth.js';
 import { createKvClient, profileKey, validateProfileWrite } from '../lib/kv.js';
@@ -19,13 +21,12 @@ import { handleRequest } from '../lib/handler.js';
 
 const SECRET = 'test-session-secret-at-least-32-chars-long';
 const ENV = {
-  TIMTAMZ_SESSION_SECRET: SECRET,
-  TIMTAMZ_GITHUB_CLIENT_ID: 'gh-id',
-  TIMTAMZ_GITHUB_CLIENT_SECRET: 'gh-secret',
-  TIMTAMZ_GOOGLE_CLIENT_ID: 'go-id',
-  TIMTAMZ_GOOGLE_CLIENT_SECRET: 'go-secret',
-  TIMTAMZ_X_CLIENT_ID: 'x-id',
-  TIMTAMZ_X_CLIENT_SECRET: 'x-secret',
+  GITHUB_CLIENT_ID: 'gh-id',
+  GITHUB_CLIENT_SECRET: 'gh-secret',
+  GOOGLE_CLIENT_ID: 'go-id',
+  GOOGLE_CLIENT_SECRET: 'go-secret',
+  TWITTER_CLIENT_ID: 'x-id',
+  TWITTER_CLIENT_SECRET: 'x-secret',
   TIMTAMZ_KV_REST_API_URL: 'https://kv.example.test',
   TIMTAMZ_KV_REST_API_TOKEN: 'kv-token',
 };
@@ -33,14 +34,14 @@ const BASE = 'https://timtamz-bounty-tracker.vercel.app';
 const USER_A = { provider: 'github', id: '111', name: 'A', username: 'a', avatar: '' };
 const USER_B = { provider: 'google', id: '222', name: 'B', username: 'b', avatar: '' };
 
-const authStore=()=>{const m=new Map();return{m,async saveAuth(k,id,v){m.set(k+id,structuredClone(v))},async getAuth(k,id){return m.get(k+id)||null},async takeAuth(k,id){const v=m.get(k+id)||null;m.delete(k+id);return v},async deleteAuth(k,id){m.delete(k+id)}}};
+const authStore=()=>{const m=new Map(),sessions=new Map();return{m,async saveAuth(k,id,v){m.set(k+id,structuredClone(v))},async getAuth(k,id){return m.get(k+id)||null},async takeAuth(k,id){const v=m.get(k+id)||null;m.delete(k+id);return v},async deleteAuth(k,id){m.delete(k+id)},async listSessions(u){return sessions.get(u.provider+u.id)||[]},async addSession(u,r){sessions.set(u.provider+u.id,[...(sessions.get(u.provider+u.id)||[]),r])},async removeSession(u,id){sessions.set(u.provider+u.id,(sessions.get(u.provider+u.id)||[]).filter(r=>r.id!==id))},async clearSessions(u){sessions.delete(u.provider+u.id)}}};
 const jsonResponse = (data, ok = true) => ({ ok, json: async () => data });
 
 // ---------- session cookie ----------
-test('server session cookie is opaque, 8h, revocable', async () => {
+test('server session cookie is opaque, 30d, revocable', async () => {
   const store=authStore();
   const {session,cookie:header}=await createSession(USER_A,store,ENV);
-  assert.match(header,/^timtamz_session=/);assert.match(header,/HttpOnly/);assert.match(header,/Secure/);assert.match(header,/SameSite=Lax/);assert.match(header,/Max-Age=28800/);
+  assert.match(header,/^timtamz_session=/);assert.match(header,/HttpOnly/);assert.match(header,/Secure/);assert.match(header,/SameSite=Lax/);assert.match(header,/Max-Age=2592000/);
   assert.ok(!header.includes(USER_A.id));
   const req={headers:{cookie:header.split(';')[0]}};
   const read=await readSession(req,store,ENV);
@@ -55,15 +56,16 @@ test('startLogin builds provider URLs; all providers PKCE S256', async () => {
   const store=authStore();const gh = await startLogin('github', BASE, store, ENV);
   const ghUrl = new URL(gh.url);
   assert.equal(ghUrl.origin + ghUrl.pathname, 'https://github.com/login/oauth/authorize');
-  assert.equal(ghUrl.searchParams.get('redirect_uri'), `${BASE}/api/auth/callback/github`);
-  assert.ok(ghUrl.searchParams.get('state'));
+  assert.equal(ghUrl.searchParams.get('redirect_uri'), `${BASE}/auth/github/callback`);
+  assert.ok(ghUrl.searchParams.get('state'));assert.equal(ghUrl.searchParams.get('scope'),null);
+  const goUrl=new URL((await startLogin('google',BASE,store,ENV)).url);assert.equal(goUrl.searchParams.get('redirect_uri'),`${BASE}/auth/google/callback`);assert.equal(goUrl.searchParams.get('scope'),'openid profile');assert.equal(goUrl.searchParams.get('prompt'),'select_account');assert.equal(goUrl.searchParams.get('code_challenge_method'),'S256');
   assert.match(gh.setCookie, /timtamz_oauth_state=/);
   assert.match(gh.setCookie, /HttpOnly; Secure; SameSite=Lax/);
 
-  const x = await startLogin('x', BASE, store, ENV);
+  const x = await startLogin('twitter', BASE, store, ENV);
   const xUrl = new URL(x.url);
-  assert.equal(xUrl.searchParams.get('redirect_uri'), `${BASE}/api/auth/callback/x`);
-  assert.equal(xUrl.searchParams.get('code_challenge_method'), 'S256');
+  assert.equal(xUrl.searchParams.get('redirect_uri'), `${BASE}/auth/twitter/callback`);
+  assert.equal(xUrl.searchParams.get('scope'),'users.read tweet.read');assert.equal(xUrl.searchParams.get('code_challenge_method'), 'S256');
   assert.ok(xUrl.searchParams.get('code_challenge').length >= 43);
 
   await assert.rejects(startLogin('github', BASE, store, {}), /not configured/);
@@ -73,8 +75,8 @@ test('startLogin builds provider URLs; all providers PKCE S256', async () => {
 test('completeLogin exchanges the code and normalizes each provider user', async () => {
   const cases = {
     github: [{ access_token: 't' }, { id: 42, login: 'tamz', name: 'Tamz', avatar_url: 'https://a/x.png' }, '42', 'tamz'],
-    google: [{ access_token: 't' }, { sub: '99', name: 'Tamz', email: 'tamz@example.test', picture: '' }, '99', 'tamz'],
-    x: [{ access_token: 't' }, { data: { id: '7', name: 'Tamz', username: 'tamz' } }, '7', 'tamz'],
+    google: [{ access_token: 't' }, { sub: '99', name: 'Tamz', picture: '' }, '99', ''],
+    twitter: [{ access_token: 't' }, { data: { id: '7', name: 'Tamz', username: 'tamz' } }, '7', 'tamz'],
   };
   for (const [provider, [token, rawUser, id, username]] of Object.entries(cases)) {
     const store=authStore();const { url, setCookie } = await startLogin(provider, BASE, store, ENV);
@@ -93,7 +95,7 @@ test('completeLogin exchanges the code and normalizes each provider user', async
     assert.equal(user.id, id);
     assert.equal(user.username, username);
     assert.ok(new URLSearchParams(calls[0].options.body).get('code_verifier'), provider+' verifier');
-    if (provider === 'x') {
+    if (provider === 'twitter') {
       // X token exchange: HTTP Basic client auth + PKCE verifier.
       assert.match(calls[0].options.headers.Authorization, /^Basic /);
       assert.ok(new URLSearchParams(calls[0].options.body).get('code_verifier'));
@@ -118,7 +120,7 @@ test('profile keys are isolated per provider and account id', () => {
   assert.equal(profileKey(USER_A), 'timtamz:bounty:user:github:111:profile');
   assert.equal(profileKey(USER_B), 'timtamz:bounty:user:google:222:profile');
   assert.notEqual(profileKey(USER_A), profileKey({ ...USER_A, id: '112' }));
-  assert.notEqual(profileKey(USER_A), profileKey({ ...USER_A, provider: 'x' }));
+  assert.notEqual(profileKey(USER_A), profileKey({ ...USER_A, provider: 'twitter' }));
 });
 
 test('kv client sends versioned CAS writes to the account key only', async () => {
@@ -306,7 +308,7 @@ test('profile PUT/GET, stale write 409 with server copy, account isolation', asy
 
 test('auth start redirects, callback sets the session, logout clears it', async () => {
   providerCalls = [];
-  const start = await fetch(`${base}/api/auth/github`, { redirect: 'manual' });
+  const start = await fetch(`${base}/auth/github`, { redirect: 'manual' });
   assert.equal(start.status, 302);
   const authorize = new URL(start.headers.get('location'));
   assert.equal(authorize.hostname, 'github.com');
@@ -314,7 +316,7 @@ test('auth start redirects, callback sets the session, logout clears it', async 
   assert.match(start.headers.get('set-cookie'), /HttpOnly/);
 
   const callback = await fetch(
-    `${base}/api/auth/callback/github?code=abc&state=${authorize.searchParams.get('state')}`,
+    `${base}/auth/github/callback?code=abc&state=${authorize.searchParams.get('state')}`,
     { redirect: 'manual', headers: { Cookie: stateCookie } },
   );
   assert.equal(callback.status, 302);
@@ -332,9 +334,9 @@ test('auth start redirects, callback sets the session, logout clears it', async 
   assert.equal(me.user.provider, 'github');
   assert.equal(me.user.id, '111');
 
-  const replay = await fetch(`${base}/api/auth/callback/github?code=abc&state=${authorize.searchParams.get('state')}`, {redirect:'manual',headers:{Cookie:stateCookie}});
+  const replay = await fetch(`${base}/auth/github/callback?code=abc&state=${authorize.searchParams.get('state')}`, {redirect:'manual',headers:{Cookie:stateCookie}});
   assert.equal(replay.headers.get('location'),'/?auth=failed');
-  const badState = await fetch(`${base}/api/auth/callback/github?code=abc&state=nope`, {
+  const badState = await fetch(`${base}/auth/github/callback?code=abc&state=nope`, {
     redirect: 'manual',
     headers: { Cookie: stateCookie },
   });
@@ -355,4 +357,15 @@ test('production routing shape: explicit auth/profile function files', () => {
   assert.ok(existsSync(new URL('api/auth/[provider].js', root)));
   assert.ok(existsSync(new URL('api/auth/callback/[provider].js', root)));
   assert.ok(existsSync(new URL('api/profile.js', root)));
+});
+
+test('device sessions list and revoke all', async () => {
+  const store=authStore();
+  const a=await createSession(USER_A,store,ENV,Date.now(),'Phone');
+  await createSession(USER_A,store,ENV,Date.now(),'Laptop');
+  const session=await readSession({headers:{cookie:a.cookie.split(';')[0]}},store,ENV);
+  const rows=await listDeviceSessions(session,store);
+  assert.equal(rows.length,2);assert.equal(rows.filter(r=>r.current).length,1);
+  assert.equal(await revokeAllSessions(session,store),2);
+  assert.equal(await readSession({headers:{cookie:a.cookie.split(';')[0]}},store,ENV),null);
 });

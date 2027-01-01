@@ -23,7 +23,7 @@ function fakeKv() {
 }
 
 test('dynamic routes cover api, llms, changes, program pages', () => {
-  for (const p of ['/api', '/api/data', '/api/auth/github', '/api/profile', '/llms.txt', '/changes', '/changes.xml', '/program/onidel']) {
+  for (const p of ['/api', '/api/data', '/auth/github', '/api/profile', '/llms.txt', '/changes', '/changes.xml', '/program/onidel']) {
     assert.equal(isDynamicRoute(p), true, p);
   }
   for (const p of ['/', '/index.html', '/app.js', '/style.css', '/favicon.svg']) {
@@ -72,7 +72,7 @@ test('adapter serves auth/me and rejects anonymous profile', async () => {
 
 test('adapter reports login not configured without OAuth secrets', async () => {
   const res = await handleCloudflareRequest(
-    new Request('https://timtamz-bounty-tracker.pages.dev/api/auth/github'),
+    new Request('https://timtamz-bounty-tracker.pages.dev/auth/github'),
     { TIMTAMZ_KV: fakeKv() },
   );
   assert.equal(res.status, 503);

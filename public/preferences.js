@@ -128,7 +128,9 @@ Sign in to your notebook|Masuk ke buku catatan
 Keep your saved programs, notes and progress together, synced to your account.|Simpan program, catatan, dan progres di satu tempat, tersinkron ke akunmu.
 Continue with GitHub|Lanjutkan dengan GitHub
 Continue with Google|Lanjutkan dengan Google
-Continue with X (Twitter)|Lanjutkan dengan X (Twitter)
+Continue with X|Lanjutkan dengan X
+Public profile only|Profil publik saja
+Sign out all devices|Keluar dari semua perangkat
 Continue as guest|Lanjut sebagai tamu
 My Dashboard|Dasbor Saya
 Saved Programs|Program Tersimpan
