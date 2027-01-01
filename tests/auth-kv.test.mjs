@@ -115,6 +115,63 @@ test('completeLogin rejects a mismatched state', async () => {
   );
 });
 
+test('github callback succeeds when KV state is not yet visible (eventual consistency)', async () => {
+  // Regression: an already-authorized GitHub account redirects back
+  // instantly, before the KV state write propagates. The signed
+  // state cookie must carry the login through on its own.
+  const store = authStore();
+  const { url, setCookie } = await startLogin('github', BASE, store, ENV);
+  const state = new URL(url).searchParams.get('state');
+  const laggingStore = { ...store, async getAuth() { return null; }, async takeAuth() { return null; } };
+  const calls = [];
+  const fetchImpl = async (target, options = {}) => {
+    calls.push({ target, options });
+    return jsonResponse(calls.length === 1
+      ? { access_token: 't' }
+      : { id: 42, login: 'tamz', name: 'Tamz', avatar_url: '' });
+  };
+  const req = { headers: { cookie: setCookie.split(';')[0] } };
+  const user = await completeLogin('github', { code: 'code-1', state }, req, BASE, {
+    env: ENV, fetchImpl, store: laggingStore,
+  });
+  assert.equal(user.username, 'tamz');
+  assert.ok(new URLSearchParams(calls[0].options.body).get('code_verifier'));
+});
+
+test('tampered signed state cookie is rejected', async () => {
+  const store = authStore();
+  const { url, setCookie } = await startLogin('github', BASE, store, ENV);
+  const state = new URL(url).searchParams.get('state');
+  const [name, value] = setCookie.split(';')[0].split('=');
+  const tampered = `${name}=${value.slice(0, -2)}xx`;
+  await assert.rejects(
+    completeLogin('github', { code: 'c', state }, { headers: { cookie: tampered } }, BASE, {
+      env: ENV, fetchImpl: async () => jsonResponse({}), store,
+    }),
+    /invalid login state/,
+  );
+});
+
+test('github token error body surfaces provider error code; env whitespace trimmed', async () => {
+  const store = authStore();
+  const paddedEnv = { ...ENV, GITHUB_CLIENT_ID: ' gh-id\n', GITHUB_CLIENT_SECRET: ' gh-secret\n' };
+  const { url, setCookie } = await startLogin('github', BASE, store, paddedEnv);
+  assert.equal(new URL(url).searchParams.get('client_id'), 'gh-id');
+  const state = new URL(url).searchParams.get('state');
+  const bodies = [];
+  const fetchImpl = async (target, options = {}) => {
+    bodies.push(options.body);
+    // GitHub reports bad credentials as HTTP 200 + error JSON.
+    return jsonResponse({ error: 'incorrect_client_credentials' });
+  };
+  const req = { headers: { cookie: setCookie.split(';')[0] } };
+  await assert.rejects(
+    completeLogin('github', { code: 'c', state }, req, BASE, { env: paddedEnv, fetchImpl, store }),
+    (err) => err.stage === 'token' && err.providerError === 'incorrect_client_credentials',
+  );
+  assert.equal(new URLSearchParams(bodies[0]).get('client_secret'), 'gh-secret');
+});
+
 // ---------- KV key isolation + client ----------
 test('profile keys are isolated per provider and account id', () => {
   assert.equal(profileKey(USER_A), 'timtamz:bounty:user:github:111:profile');
