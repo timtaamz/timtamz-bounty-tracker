@@ -109,7 +109,7 @@ function detail(r){
  if(r.hidden){show(head+'<div class="alert">Hidden · '+r.status+' · Community flag</div><p>Unverified community report. Excluded from rankings and Next Target. Program name, links and contact details are withheld.</p>');return}
  const url=r.url
  show(head+badge(r.status,'blue')+'<p>Check the official program policy before acting. Listing grants no testing permission.</p>'+
- '<div class="actions"><button class="primary" data-tool="1" data-program="'+r.id+'">Check contact</button><button data-tool="7" data-program="'+r.id+'">Build report</button></div>'+(url?pair('Official program URL',url):'')+(r.contact?pair('Report contact',r.contact):'')+
+ '<div class="actions"><button class="primary" data-tool="1" data-program="'+r.id+'">Check contact</button><button data-tool="7" data-program="'+r.id+'">Build report</button></div>'+(url?pair('Official program URL',url):'')+pair('Report contact',r.contact||'Contact not verified')+
  pair('Scope',r.scope)+pair('Safe harbour',r.safe)+pair('KYC',r.kyc)+pair('Added',r.added||'—')+pair('Last checked',r.lastChecked||'—')+
  '<h3>Reward table · '+r.currency+'</h3>'+(r.rewards.length?'<table><thead><tr><th>Tier</th><th>Up to</th></tr></thead><tbody>'+r.rewards.map(t=>'<tr><td>'+t.label+'</td><td>'+moneyFmt(t.max,r.currency)+'</td></tr>').join('')+'</tbody></table>':'Undisclosed')+(r.old?pair('Previous maximum',moneyFmt(r.old,r.currency)):'')+
  (r.score===null?'<p>Unranked · Paused</p>':'<button class="explain" data-grade="'+r.id+'">Program score · '+r.score+'/100 · Why this score?</button>')+
@@ -144,7 +144,7 @@ $('search').oninput=()=>{clearTimeout(searchJob);searchJob=setTimeout(()=>{pageL
 $('reset').onclick=()=>go(tab)
 ;[...filters,$('sort')].forEach(x=>x.onchange=()=>{pageLimit=8;drawList()})
 // Local UI simulation only. Neither account is authenticated. Never use real secrets here.
-const storageKey=()=> 'timtamz.demo.v2.'+user
+const storageKey=()=> 'timtamz.notebook.v2.'+user
 const escapeText=s=>s.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;')
 const dateText=v=>new Date(v).toLocaleString('en-US',{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})
 function validateProfile(p){
@@ -169,13 +169,13 @@ function activate(id){
  }catch{if(baseline)conflicted=true;profile=memory[user]||empty();toast('Local storage unavailable or invalid. Use Export My Data.')}
  if(user&&!profile.prefs){profile.prefs=previous;persist()}
  notes=profile.entries
- try{sessionStorage.setItem('tt-demo-session',user)}catch{}
+ try{sessionStorage.setItem('tt-notebook-session',user)}catch{}
 }
 function store(){
  if(!user)return
  clearTimeout(writeJob);writeJob=null
  memory[user]=profile
- try{if(writeLocal())toast('Saved to '+users[user]+' · local demo')}
+ try{if(writeLocal())toast('Saved to '+users[user])}
  catch{syncState('Session only');toast('Session only. Export before closing.')}
  render()
 }
@@ -190,7 +190,7 @@ function update(r,status,note,saved,quiet=false){
 }
 const avatar=()=>'<span class="avatar '+user+'">'+users[user][0].toUpperCase()+'</span>'
 function login(after){
- show('<div class="signin"><div class="line">'+icon('book')+' Timtamz</div><h2>Sign in to your notebook</h2><p>Keep your saved programs, notes and progress together.</p><button class="provider" id="github"><img width="22" height="22" src="assets/github.svg" alt=""><span>Continue with GitHub</span></button><button class="provider" id="google"><img width="22" height="22" src="assets/google.svg" alt=""><span>Continue with Google</span></button><button class="provider" id="twitter"><img width="22" height="22" src="assets/x.svg" alt=""><span>Continue with X (Twitter)</span></button><div class="alert"><strong>Local simulation only</strong><br>Each option opens a separate demo profile in this browser. No real account is connected.</div><button id="guest">Continue as guest</button></div>')
+ show('<div class="signin"><div class="line">'+icon('book')+' Timtamz</div><h2>Sign in to your notebook</h2><p>Keep your saved programs, notes and progress together.</p><button class="provider" id="github"><img width="22" height="22" src="assets/github.svg" alt=""><span>Continue with GitHub</span></button><button class="provider" id="google"><img width="22" height="22" src="assets/google.svg" alt=""><span>Continue with Google</span></button><button class="provider" id="twitter"><img width="22" height="22" src="assets/x.svg" alt=""><span>Continue with X (Twitter)</span></button><div class="alert"><strong>Local simulation only</strong><br>Each option opens a separate profile in this browser. No real account is connected yet.</div><button id="guest">Continue as guest</button></div>')
  dialog.className='login'
  $('guest').onclick=()=>dialog.close()
  for(const id in users)$(id).onclick=()=>{
@@ -210,21 +210,21 @@ function drawDashboard(){
  const next=visible.filter(r=>r.status==='Active'&&!states.slice(3).includes(personal(r))).sort((a,b)=>Number(!!notes[b.id]?.saved)-Number(!!notes[a.id]?.saved)||byScore(a,b))[0]
  const item=(r,text,raw=false)=>'<button data-open="'+r.id+'" class="entry">'+logo(r)+'<span><b>'+r.name+'</b><small '+(raw?'translate="no"':'')+'>'+escapeText(text)+'</small></span>'+icon('right')+'</button>'
  const events=profile.history.filter(h=>find(h.id)).map(h=>item(find(h.id),h.from+' → '+h.to+' · '+dateText(h.at))).join('')
- $('dashboard').innerHTML='<div class="dashhead"><div><p class="line">Local demo · '+users[user]+'</p><h1>My Dashboard</h1></div><button data-go="All Programs">Back to tracker '+icon('arrow')+'</button></div>'+
+ $('dashboard').innerHTML='<div class="dashhead"><div><p class="line">'+users[user]+'</p><h1>My Dashboard</h1></div><button data-go="All Programs">Back to tracker '+icon('arrow')+'</button></div>'+
  '<article class="summary">'+states.map(s=>'<div><strong>'+visible.filter(r=>personal(r)===s).length+'</strong>'+s+'</div>').join('')+'</article>'+
  '<div class="board"><article class="target"><h3>My next target</h3><p>Saved first, then policy score. Active programs only. Reported, paid and skipped entries stay out.</p>'+(next?item(next,personal(next)+' · '+next.score+'/100 · '+(notes[next.id]?.saved?'Saved':'Suggested')):'All caught up.')+'</article>'+
  '<article><h3>Favorite view</h3>'+(profile.favorite?'<p>'+[...profile.favorite.filters,profile.favorite.sort].filter(Boolean).map(escapeText).join(' · ')+'</p><button id="applyDash">Apply to tracker</button>':'Choose filters in the tracker and select Save view.')+'</article>'+
  '<article><h3>Saved programs · '+saved.length+'</h3>'+(saved.map(r=>item(r,personal(r))).join('')||'Use the bookmark to save a program.')+'</article>'+
  '<article><h3>Latest notes</h3>'+(recent.slice(0,5).map(r=>item(r,notes[r.id].note,true)).join('')||'Open a program to write your first note.')+'</article>'+
  '<article><h3>Status history</h3>'+(events||'Your status changes will appear here.')+'</article>'+
- '<article><h3>Data controls</h3><p>This demo stores data only in this browser. JSON backups are unencrypted.</p><div class="actions"><button id="download">Export My Data</button><button id="restore">Import backup</button><button id="erase">Delete My Data</button></div></article></div>'
+ '<article><h3>Data controls</h3><p>Your data is stored only in this browser for now. JSON backups are unencrypted.</p><div class="actions"><button id="download">Export My Data</button><button id="restore">Import backup</button><button id="erase">Delete My Data</button></div></article></div>'
  $('dashboard').querySelector('.board').insertAdjacentHTML('beforeend',workSummary())
  mountPlanner()
  if($('applyDash'))$('applyDash').onclick=apply
  $('download').onclick=download
  $('restore').onclick=restore
  $('erase').onclick=()=>{
- if(!confirm('Permanently clear '+users[user]+' demo data in this browser?'))return
+ if(!confirm('Permanently clear '+users[user]+' data in this browser?'))return
  if(conflicted)return conflict();resetExperience();try{localStorage.removeItem(storageKey())}catch{toast('Browser blocked deletion. Check storage settings.');return}
  delete memory[user];profile=empty();notes=profile.entries;render();toast('This profile was cleared.')
  }
@@ -276,7 +276,7 @@ function accountUI(){
 $('account').onclick=()=>{
  if(!user)return login()
  const items=[['grid','My Dashboard',dashboard],['save','Saved Programs',()=>go('Saved Programs')],['book','My Notes',()=>go('My Notes')],['box','Export My Data',download],['arrow','Sign Out',()=>{
- activate('');$('inside').innerHTML='';go('All Programs');window.scrollTo(0,0);toast('Signed out of local demo')
+ activate('');$('inside').innerHTML='';go('All Programs');window.scrollTo(0,0);toast('Signed out')
  }]]
  items.push(['eye','Watchlist',()=>dashboard(1)],['clock','Calendar',()=>dashboard(2)],['cash','Earnings',()=>dashboard(3)],['shield','Privacy Center',()=>dashboard(5)])
  show('<div class="pick">'+avatar()+'<h2>'+users[user]+'</h2></div><p>Local simulation · '+providers[user]+'</p>'+items.map(([i,label],n)=>'<button id="menu'+n+'">'+icon(i)+label+'</button>').join(''))

@@ -15,7 +15,6 @@ Full safe harbour earns 25 points, partial earns 10. Each published reward tier 
 Tools|Alat
 Tracker|Pelacak
 My Notes|Catatan Saya
-Local demo|Demo lokal
 Sign in|Masuk
 Sign Out|Keluar
 Notifications|Notifikasi
@@ -105,6 +104,7 @@ Check contact|Cek kontak
 Build report|Susun laporan
 Official program URL|URL resmi program
 Report contact|Kontak pelaporan
+Contact not verified|Kontak belum terverifikasi
 Tier|Tingkat
 Up to|Hingga
 Previous maximum|Maksimum sebelumnya
@@ -130,7 +130,7 @@ Continue with GitHub|Lanjutkan dengan GitHub
 Continue with Google|Lanjutkan dengan Google
 Local simulation only|Hanya simulasi lokal
 Continue with X (Twitter)|Lanjutkan dengan X (Twitter)
-Each option opens a separate demo profile in this browser. No real account is connected.|Setiap pilihan membuka profil demo terpisah di browser ini. Tidak ada akun asli yang terhubung.
+Each option opens a separate profile in this browser. No real account is connected yet.|Setiap pilihan membuka profil terpisah di browser ini. Belum ada akun asli yang terhubung.
 Continue as guest|Lanjut sebagai tamu
 My Dashboard|Dasbor Saya
 Saved Programs|Program Tersimpan
@@ -151,7 +151,7 @@ Open a program to write your first note.|Buka program untuk menulis catatan pert
 Status history|Riwayat status
 Your status changes will appear here.|Perubahan status akan muncul di sini.
 Data controls|Kelola data
-This demo stores data only in this browser. JSON backups are unencrypted.|Demo ini hanya menyimpan data di browser ini. Cadangan JSON tidak terenkripsi.
+Your data is stored only in this browser for now. JSON backups are unencrypted.|Datamu tersimpan di browser ini saja untuk saat ini. Cadangan JSON tidak terenkripsi.
 Import backup|Impor cadangan
 Delete My Data|Hapus Data Saya
 Choose a version 2 backup for|Pilih cadangan versi 2 untuk
@@ -276,11 +276,10 @@ Saved locally|Tersimpan lokal
 Saved to|Disimpan untuk
 Signed in as|Masuk sebagai
 simulation|simulasi
-Signed out of local demo|Keluar dari demo lokal
-local demo|demo lokal
+Signed out|Keluar
 Clear this entry? Status history will remain.|Hapus entri ini? Riwayat status tetap tersimpan.
 Permanently clear|Hapus permanen
-demo data in this browser?|data demo di browser ini?
+data in this browser?|data di browser ini?
 Replace all entries, preferences and history for|Ganti semua entri, preferensi, dan riwayat untuk
 This profile was cleared.|Data profil telah dihapus.
 Contact reviewed locally|Kontak diperiksa secara lokal
@@ -338,7 +337,7 @@ Policy reviewed|Kebijakan diperiksa
 Program updates|Pembaruan program
 Workspace|Ruang kerja`.split('\n').map(row=>row.split('|')))
 let lastLanguage=''
-const guestKey='timtamz.demo.guest.ui'
+const guestKey='timtamz.notebook.guest.ui'
 const goodPrefs=p=>p&&['en','id'].includes(p.lang)&&typeof p.dark==='boolean'
 let guestPrefs={lang:'en',dark:false}
 try{const data=JSON.parse(localStorage.getItem(guestKey));if(goodPrefs(data))guestPrefs=data}catch{}
@@ -453,7 +452,7 @@ function notificationMenu(){
  })
 }
 $('bell').onclick=notificationMenu
-try{const id=sessionStorage.getItem('tt-demo-session');if(Object.hasOwn(users,id))activate(id)}catch{}
+try{const id=sessionStorage.getItem('tt-notebook-session');if(Object.hasOwn(users,id))activate(id)}catch{}
 render()
 localize()
 startV2()

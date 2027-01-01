@@ -5,6 +5,10 @@
 > private data repository, hidden/private stripping, caching, read-only
 > API/MCP. Real accounts, Supabase storage and per-user sync remain a
 > proposal only; the shipped sign-in is a labeled local simulation.
+> Prepared artifacts: `supabase/schema.sql` (RLS schema for `user_notes`,
+> `user_program_states`, `user_reports`), `docs/SUPABASE-SETUP.md`
+> (owner connection checklist), `docs/TOKEN-ROTATION.md`, and
+> `docs/LAUNCH-ORDER.md`. None of these connect a live backend.
 
 ## Boundaries
 

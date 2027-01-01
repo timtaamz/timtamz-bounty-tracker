@@ -109,7 +109,7 @@ function consolePage(mcp){
  hits.push(Date.now())
  }
  const response=readCatalog(name,args)
- $('result').textContent=JSON.stringify(mcp?{jsonrpc:'2.0',id:1,result:{content:[{type:'text',text:'Local demo'}],structuredContent:response}}:response,null,2)
+ $('result').textContent=JSON.stringify(mcp?{jsonrpc:'2.0',id:1,result:{content:[{type:'text',text:'Notebook'}],structuredContent:response}}:response,null,2)
  }
  $('method').onchange=params
  $('requestForm').onsubmit=e=>{e.preventDefault();run(false)}
