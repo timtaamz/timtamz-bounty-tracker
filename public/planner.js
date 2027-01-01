@@ -13,12 +13,12 @@ const deskNames=['Overview','Watchlist','Calendar','Earnings','Personal statisti
 const deskBtn=(i,s=deskNames[i])=>'<button data-desk="'+i+'">'+s+'</button>'
 const money=n=>planner().mask?'••••':new Intl.NumberFormat('en-US',{style:'currency',currency:'USD'}).format(n)
 const reviewDate=r=>r.lastChecked||''
-const age=r=>reviewDate(r)?Math.max(0,Math.round(((sourceInfo.at?Date.parse(sourceInfo.at):Date.now())-Date.parse(reviewDate(r)))/86400000)):0
-const freshness=r=>!reviewDate(r)?badge('Unknown','gray'):badge(age(r)+(age(r)===1?' day at snapshot':' days at snapshot'),age(r)>7?'':'green')
+const age=r=>checkedAgeDays(reviewDate(r))??0
+const freshness=r=>!reviewDate(r)?badge('Unknown','gray'):badge(checkedAgeLabel(reviewDate(r)),age(r)>7?'':'green')
 function watchLabel(r){return user&&planner().watch.includes(r.id)?'Unwatch':'Watch changes'}
 function programExtras(r){
  const host=$('inside').querySelector('.actions')
- host.insertAdjacentHTML('afterend','<div class="quick">'+btn(watchLabel(r),'watchOne')+btn('Add reminder','remindOne')+'</div><div class="fresh"><b>Data freshness</b>'+freshness(r)+'</div><details class="timeline"><summary>Reward history · Program changelog</summary>'+programHistory(r)+'</details>'+panel('Program data quality',pair('Contact',r.contact?'Published':'Contact unavailable')+pair('Last checked',esc(r.lastChecked||'—'))+pair('Scope',esc(r.scopeDetail||r.scope))+pair('Reward',moneyFmt(r.max,r.currency))))
+ host.insertAdjacentHTML('afterend','<div class="quick">'+btn(watchLabel(r),'watchOne')+btn('Add reminder','remindOne')+'</div><div class="fresh"><b>Data freshness</b>'+freshness(r)+'</div><details class="timeline"><summary>Reward history · Program changelog</summary>'+programHistory(r)+'</details>'+panel('Program data quality',pair('KYC',r.kyc==='Unknown'?'Unknown · Not verified':r.kyc)+pair('Contact',r.contact?'Published':'Contact unavailable · Not verified')+pair('Last checked',esc((r.lastChecked||'—')+' · '+checkedAgeLabel(r.lastChecked)))+pair('Scope',esc(r.scopeDetail||r.scope))+pair('Reward',r.max?moneyFmt(r.max,r.currency):'Undisclosed · Not verified')))
  $('watchOne').onclick=()=>{
  const toggle=()=>{const a=planner().watch,i=a.indexOf(r.id);if(i<0)a.push(r.id);else a.splice(i,1);persist();if(dash)render()}
  if(!user){dialog.close();login(()=>{toggle();detail(r)});return}
