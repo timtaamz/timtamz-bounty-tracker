@@ -209,4 +209,4 @@ The animated notebook hero and Timtamz character are part of the owner's visual 
 
 The initial program dataset was migrated from the owner's earlier tracker snapshot into the Timtamz Bounty Tracker schema. Program facts and policy references belong to their respective sources, and the owner's dataset attribution is maintained separately with the private data.
 
-The tracker credits Timtamz Bounty Tracker in public data responses. This project is licensed under the [MIT License](LICENSE).
+The tracker credits Timtamz Bounty Tracker in public data responses. This project is licensed under the [Timtamz License](LICENSE).
