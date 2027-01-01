@@ -2,7 +2,7 @@
 
 # Timtamz Bounty Tracker
 
-[**Open Timtamz Bounty Tracker**](https://timtamz-bounty-tracker.vercel.app) · [Program directory](#program-directory) · [Tools](#eight-notebook-tools) · [API and MCP](#public-routes-and-api) · [Privacy](#privacy-and-safety) · [Maintenance](#maintenance)
+[**Open Timtamz Bounty Tracker**](https://timtamz-bounty-tracker.vercel.app) · [3. Program directory](#3-program-directory) · [4. Tools](#4-eight-notebook-tools) · [5. API and MCP](#5-public-routes-and-api) · [7. Privacy](#7-privacy-and-safety) · [9. Maintenance](#9-maintenance)
 
 Self-hosted bug bounty programs, tracked in one notebook.
 
@@ -10,7 +10,7 @@ Timtamz Bounty Tracker brings published program policies, scope information, saf
 
 The notebook interface supports Indonesian (Bahasa Indonesia) and English, with light and dark themes. Public program browsing is separate from the personal workspace and does not require an account.
 
-## At a glance
+## 1. At a glance
 
 The figures below describe the source dataset snapshot generated on **1 January 2027 at 00:24:45 UTC (07:24:45 WIB)**. They are not hard-coded live counters; the website reads the current approved data at runtime.
 
@@ -28,15 +28,15 @@ The figures below describe the source dataset snapshot generated on **1 January 
 
 Visible active is a subset of active, not a separate total. Hidden records contribute only to aggregate counts and anonymous flag entries in public responses.
 
-## Start reading
+## 2. Start reading
 
 1. Open [Timtamz Bounty Tracker](https://timtamz-bounty-tracker.vercel.app) and check the data snapshot date and availability.
 2. Browse Programs, search for a company, or narrow the directory by status, safe harbour, KYC, reward availability, scope or score.
 3. Open a program and read its recorded policy information, published contact, dates and official program URL.
 4. Compare the listing against the current official policy. Confirm the allowed scope, restrictions, contact method and identity requirements independently.
-5. Review [Changes](#public-routes-and-api) to see recorded updates. A missing event does not prove a policy has remained unchanged.
+5. Review [Changes](#5-public-routes-and-api) to see recorded updates. A missing event does not prove a policy has remained unchanged.
 
-## Program directory
+## 3. Program directory
 
 | Collection | What it shows |
 | --- | --- |
@@ -78,7 +78,7 @@ The score reflects the completeness of published policy information. The data la
 
 Hidden and paused programs are not ranked and are excluded from Next Target. A contact contributes points for being recorded, not for being verified. A high score is neither a measure of authorization nor a guarantee of safety or payment.
 
-## Eight notebook tools
+## 4. Eight notebook tools
 
 The Tools menu brings together the directory and seven research utilities.
 
@@ -99,7 +99,7 @@ The public catalog and server-side data routes are implemented. The repository a
 
 **Real OAuth login and account-backed storage are implemented** (GitHub, Google and X; notebook profile synced to KV per account). They go live once the owner finishes the console configuration in [docs/AUTH-KV-MIGRATION.md](docs/AUTH-KV-MIGRATION.md); until the environment variables are set, sign-in answers "login is not configured". Background notifications are not available. Account-dependent tools should still not hold confidential records.
 
-## Public routes and API
+## 5. Public routes and API
 
 | Method | Route | Purpose |
 | --- | --- | --- |
@@ -129,7 +129,7 @@ The server implements a read-only JSON-RPC interface over HTTP POST. Its discove
 
 The server implements an in-memory limit of 60 MCP requests per minute per IP. The MCP tools do not modify data, submit reports, authenticate users or expose personal workspace contents. Check the snapshot indicators before using any returned information.
 
-## Data architecture
+## 6. Data architecture
 
 The public website repository contains the interface, data access layer and public route handlers, rather than the full private program dataset.
 
@@ -148,7 +148,7 @@ The server normalizes records, deduplicates slugs, strips hidden and private inf
 
 The program pages, RSS, llms.txt, API and MCP are based on the same public data layer.
 
-## Privacy and safety
+## 7. Privacy and safety
 
 - The tracker is a research directory, not a grant of permission to test or an assurance of a program's legitimacy.
 - Always confirm the current official policy and its permitted scope before taking any action. Paused, unclear or out-of-scope programs should not be treated as authorized targets.
@@ -158,7 +158,7 @@ The program pages, RSS, llms.txt, API and MCP are based on the same public data 
 - Personal workspace data syncs to the signed-in account's KV profile, isolated per provider account. Still avoid confidential report contents, credentials, personal information or other sensitive material.
 - Drafting and copying report content do not send mail or submit reports.
 
-## Repository guide
+## 8. Repository guide
 
 | Path | Responsibility |
 | --- | --- |
@@ -180,7 +180,7 @@ The program pages, RSS, llms.txt, API and MCP are based on the same public data 
 | [`tests/api.test.mjs`](tests/api.test.mjs) | Automated tests for the data layer, privacy, routes, MCP and fallback behavior. |
 | [`BACKEND.md`](BACKEND.md) | Proposed account-backed storage and authorization design. |
 
-## Maintenance
+## 9. Maintenance
 
 The data maintenance workflow is separate from website development. Daily screening is intended to propose changes through a pull request for review, rather than automatically treating newly observed information as approved.
 
@@ -192,7 +192,7 @@ The data maintenance workflow is separate from website development. Daily screen
 6. Review the data pull request before accepting changes into the approved dataset.
 7. When maintaining website code, verify the data layer, public routes, MCP tools, fallback behavior and both interface languages. The automated API tests are documented in [`tests/api.test.mjs`](tests/api.test.mjs).
 
-## More from Timtamz
+## 10. More from Timtamz
 
 | Notebook | Focus |
 | --- | --- |
@@ -203,7 +203,7 @@ The data maintenance workflow is separate from website development. Daily screen
 | [Timtamz Mint Notes](https://timtamz-mint.vercel.app) | NFT mint research. |
 | [Timtamz Onchain Detective](https://timtamz-onchain.vercel.app) | Public blockchain data exploration and practice cases. |
 
-## Artwork and credits
+## 11. Artwork and credits
 
 The animated notebook hero and Timtamz character are part of the owner's visual identity. The interface uses system font stacks; no font files are bundled in this repository.
 
