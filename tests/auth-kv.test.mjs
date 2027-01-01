@@ -16,8 +16,8 @@ import {
   revokeAllSessions,
   parseCookies,
 } from '../lib/auth.js';
-import { createKvClient, profileKey, validateProfileWrite } from '../lib/kv.js';
-import { handleRequest } from '../lib/handler.js';
+import { createKvClient, kvConfigured, kvRestConfig, profileKey, validateProfileWrite } from '../lib/kv.js';
+import { DEFAULT_BASE, baseUrl, handleRequest } from '../lib/handler.js';
 
 const SECRET = 'test-session-secret-at-least-32-chars-long';
 const ENV = {
@@ -224,6 +224,43 @@ test('kv client sends versioned CAS writes to the account key only', async () =>
   assert.throws(() => createKvClient({ env: {} }), /not configured/);
 });
 
+test('Vercel KV and Upstash REST env pairs are accepted without mixing', async () => {
+  assert.equal(DEFAULT_BASE, 'https://timtamz-bounty-tracker.vercel.app');
+  assert.equal(baseUrl({ headers: {} }, {}), DEFAULT_BASE);
+  assert.equal(baseUrl({ headers: { host: 'preview.example.test' } }, { TIMTAMZ_BASE_URL: ' https://timtamz-bounty-tracker.vercel.app/ ' }), DEFAULT_BASE);
+
+  const pairs = [
+    [{ KV_REST_API_URL: ' https://vercel-kv.example.test/ ', KV_REST_API_TOKEN: ' vercel-token ' }, 'https://vercel-kv.example.test', 'vercel-token'],
+    [{ UPSTASH_REDIS_REST_URL: 'https://upstash.example.test/', UPSTASH_REDIS_REST_TOKEN: 'upstash-token' }, 'https://upstash.example.test', 'upstash-token'],
+    [{ TIMTAMZ_KV_REST_API_URL: 'https://legacy.example.test', TIMTAMZ_KV_REST_API_TOKEN: 'legacy-token' }, 'https://legacy.example.test', 'legacy-token'],
+  ];
+  for (const [env, url, token] of pairs) {
+    assert.equal(kvConfigured(env), true);
+    assert.deepEqual(kvRestConfig(env), {
+      url, token,
+      urlName: Object.keys(env)[0], tokenName: Object.keys(env)[1],
+    });
+    const calls = [];
+    const kv = createKvClient({
+      env,
+      fetchImpl: async (target, options) => {
+        calls.push({ target, options });
+        return jsonResponse({ result: null });
+      },
+    });
+    await kv.getProfile(USER_A);
+    assert.equal(calls[0].target, url);
+    assert.equal(calls[0].options.headers.Authorization, `Bearer ${token}`);
+  }
+
+  // Preferred pair wins, and a half pair never borrows the other token.
+  assert.equal(kvRestConfig({
+    KV_REST_API_URL: 'https://preferred.example.test', KV_REST_API_TOKEN: 'preferred',
+    UPSTASH_REDIS_REST_URL: 'https://other.example.test', UPSTASH_REDIS_REST_TOKEN: 'other',
+  }).url, 'https://preferred.example.test');
+  assert.equal(kvConfigured({ KV_REST_API_URL: 'https://only-url.example.test', UPSTASH_REDIS_REST_TOKEN: 'only-token' }), false);
+});
+
 test('validateProfileWrite checks shape, version and size', () => {
   assert.deepEqual(validateProfileWrite({ expectedVersion: 0, profile: { entries: {} } }), {
     expectedVersion: 0,
@@ -409,11 +446,32 @@ test('auth start redirects, callback sets the session, logout clears it', async 
   assert.deepEqual(parseCookies('a=1; b=2'), { a: '1', b: '2' });
 });
 
-test('production routing shape: explicit auth/profile function files', () => {
+test('Vercel function auth paths start and complete GitHub login', async () => {
+  providerCalls = [];
+  const start = await fetch(`${base}/api/auth/github`, { redirect: 'manual' });
+  assert.equal(start.status, 302);
+  const authorize = new URL(start.headers.get('location'));
+  assert.equal(authorize.hostname, 'github.com');
+  assert.equal(authorize.searchParams.get('redirect_uri'), `${base}/auth/github/callback`);
+  const stateCookie = start.headers.get('set-cookie').split(';')[0];
+  const callback = await fetch(
+    `${base}/api/auth/callback/github?code=abc&state=${authorize.searchParams.get('state')}`,
+    { redirect: 'manual', headers: { Cookie: stateCookie } },
+  );
+  assert.equal(callback.status, 302);
+  assert.equal(callback.headers.get('location'), '/?auth=ok');
+  assert.match(callback.headers.get('set-cookie'), /timtamz_session=/);
+});
+
+test('production routing shape: explicit auth/profile function files', async () => {
   const root = new URL('..', import.meta.url);
   assert.ok(existsSync(new URL('api/auth/[provider].js', root)));
   assert.ok(existsSync(new URL('api/auth/callback/[provider].js', root)));
+  assert.ok(existsSync(new URL('api/auth/sessions/revoke-all.js', root)));
   assert.ok(existsSync(new URL('api/profile.js', root)));
+  const vercel = JSON.parse(await (await import('node:fs/promises')).readFile(new URL('vercel.json', root), 'utf8'));
+  assert.ok(vercel.rewrites.some((r) => r.source === '/auth/:provider' && r.destination === '/api/auth/:provider'));
+  assert.ok(vercel.rewrites.some((r) => r.source === '/auth/:provider/callback' && r.destination === '/api/auth/callback/:provider'));
 });
 
 test('device sessions list and revoke all', async () => {

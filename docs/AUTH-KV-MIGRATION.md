@@ -1,16 +1,22 @@
 # Timtamz Bounty Tracker — login & KV migration
 
-Status: code implemented in this branch. Production login only starts
-working after the console steps below are done by the site owner and the
-branch is merged/deployed once. Until then the sign-in buttons redirect
-to `/api/auth/<provider>`, which answers `503 login is not configured`
-when the environment variables are missing.
+Status: Vercel is the primary runtime at
+`https://timtamz-bounty-tracker.vercel.app`. Production login only starts
+working after the Vercel KV/OAuth console steps below are done by the
+site owner and this branch is merged/deployed once. Until then the
+sign-in buttons redirect to `/auth/<provider>`, which answers
+`503 login is not configured` when the environment variables are missing.
+Cloudflare Pages remains supported when its native `TIMTAMZ_KV` binding
+is present, but it is no longer the default base URL.
 
 ## What the code does
 
 - OAuth login with GitHub, Google and X, every provider with fresh PKCE S256 and single-use server-side state (10 minutes):
   `GET /auth/google|github|twitter` → provider →
-  `GET /auth/github/callback|google|x`.
+  `GET /auth/github|google|twitter/callback`. On Vercel,
+  `vercel.json` rewrites those public paths to the explicit
+  `api/auth/[provider].js` and `api/auth/callback/[provider].js`
+  functions; the handler accepts both public and function paths.
 - The session cookie (`timtamz_session`, HttpOnly, Secure, SameSite=Lax)
   is an opaque signed handle; the revocable session record lives in KV
   for 30 days. No provider tokens are stored. `GET /api/auth/me`
@@ -18,7 +24,8 @@ when the environment variables are missing.
   profile requests must send that binding as `X-Timtamz-Session`, so a
   stale tab cannot write into a switched account. Starting a new login
   or `POST /api/auth/logout` (exact-origin only) revokes the old session.
-- The notebook profile syncs to native Cloudflare KV (binding `TIMTAMZ_KV`; REST env is only a legacy local fallback) under one
+- The notebook profile syncs to Vercel KV / Upstash Redis over REST
+  (session and OAuth state records use the same store) under one
   key per account: `timtamz:bounty:user:<provider>:<id>:profile`. The
   provider and id always come from the server session record, never
   from the client, so accounts cannot read or write each other.
@@ -27,9 +34,11 @@ when the environment variables are missing.
   gets `409 { error, version, updatedAt, profile }`; sync pauses with no
   automatic merge, and export (version 3) contains both copies.
   `DELETE /api/profile` takes `{ expectedVersion }` and writes a
-  versioned tombstone. Native KV is eventually consistent with no atomic
-  compare-and-set, so same-second same-account writes remain the known
-  last-write-wins window; no paid Redis is required.
+  versioned tombstone. REST profile writes use an atomic Lua
+  compare-and-set. If deployed on Cloudflare with the native
+  `TIMTAMZ_KV` binding instead, that binding takes precedence and its
+  eventual-consistency/no-atomic-CAS window remains documented in
+  `docs/CLOUDFLARE.md`.
 - Nothing personal is kept in `localStorage`. Signing out or switching
   accounts clears the previous account's local state.
 
@@ -44,8 +53,10 @@ secrets: never commit them, never paste them in chat or issues.
 | `GITHUB_CLIENT_ID` / `GITHUB_CLIENT_SECRET` | GitHub OAuth app credentials |
 | `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` | Google OAuth web client credentials |
 | `TWITTER_CLIENT_ID` / `TWITTER_CLIENT_SECRET` | X OAuth 2.0 client credentials |
-| `TIMTAMZ_KV_REST_API_URL` / `TIMTAMZ_KV_REST_API_TOKEN` | KV REST endpoint and token |
-| `TIMTAMZ_BASE_URL` | Optional. Only when the public origin differs from the request host, e.g. a custom domain: `https://timtamz-bounty-tracker.vercel.app` |
+| `KV_REST_API_URL` / `KV_REST_API_TOKEN` | Vercel KV REST endpoint and token (preferred integration names) |
+| `UPSTASH_REDIS_REST_URL` / `UPSTASH_REDIS_REST_TOKEN` | Upstash Redis REST endpoint and token (accepted instead of the pair above) |
+| `TIMTAMZ_KV_REST_API_URL` / `TIMTAMZ_KV_REST_API_TOKEN` | Legacy/manual alias, only when neither integration pair is present |
+| `TIMTAMZ_BASE_URL` | Optional. Defaults to `https://timtamz-bounty-tracker.vercel.app`; set only for a different public origin |
 
 After changing environment variables, redeploy once so functions pick
 them up. Batch all changes first; do not deploy per variable.
@@ -61,14 +72,14 @@ Pick one:
   store, and connect it to the `timtamz-bounty-tracker` project. Rename
   the store to a Timtamz name if the dashboard allows renaming; if not,
   the old store name stays internal only — it is never shown on the
-  site. When connecting, copy the REST URL/token values into the
-  `TIMTAMZ_KV_REST_API_URL` / `TIMTAMZ_KV_REST_API_TOKEN` variables
-  above (the auto-created variable names may differ; the code only
-  reads the `TIMTAMZ_*` names).
+  site. The code reads the integration's `KV_REST_API_*` pair first,
+  then `UPSTASH_REDIS_REST_*`; `TIMTAMZ_KV_REST_API_*` is only a
+  legacy/manual alias. Never mix a URL from one pair with a token from
+  another.
 - **Create a new Timtamz KV store**: Vercel → Storage → Create → KV,
-  name it e.g. `timtamz-bounty-kv`, connect it to the
-  `timtamz-bounty-tracker` project, then set the two `TIMTAMZ_KV_*`
-  variables from its REST credentials.
+  name it e.g. `timtamz-bounty-kv`, and connect it to the
+  `timtamz-bounty-tracker` project so Vercel injects `KV_REST_API_*`
+  (or the Upstash integration injects `UPSTASH_REDIS_REST_*`).
 
 Copying legacy data (only if a new store was created):
 
@@ -98,7 +109,7 @@ it only after the new login is verified and the owner approves):
   GitHub allows one callback URL per OAuth app: if the legacy callback
   must stay live during transition, create a second OAuth app named
   Timtamz Bounty Tracker for the new domain instead of editing the old
-  one, and use its credentials in the `TIMTAMZ_GITHUB_*` variables.
+  one, and use its credentials in the `GITHUB_CLIENT_ID` / `GITHUB_CLIENT_SECRET` variables.
 - Google (Google Cloud Console → APIs & Services → OAuth consent
   screen): app name `Timtamz Bounty Tracker`, support email and logo
   updated, authorized domain `timtamz-bounty-tracker.vercel.app` (add
