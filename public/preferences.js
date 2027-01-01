@@ -369,6 +369,19 @@ visible paused|program dijeda yang tampil
 hidden paused|program dijeda tersembunyi
 Grouped by currency, highest first within each group. No conversion.|Dikelompokkan menurut mata uang, nilai tertinggi di tiap kelompok tampil dahulu. Tanpa konversi.
 Program data quality|Kualitas data program
+Last checked within 7 days|Terakhir diperiksa dalam 7 hari
+visible programs|program yang tampil
+Recheck due|Perlu diperiksa ulang
+Oldest check|Pemeriksaan tertua
+Last checked date unavailable|Tanggal pemeriksaan tidak tersedia
+today|hari ini
+day ago|hari lalu
+days ago|hari lalu
+Not verified; unknown does not mean no KYC|Belum diverifikasi; tidak diketahui bukan berarti bebas KYC
+Unknown · Not verified|Tidak diketahui · Belum diverifikasi
+Contact unavailable · Not verified|Kontak tidak tersedia · Belum diverifikasi
+Undisclosed · Not verified|Tidak diumumkan · Belum diverifikasi
+Checking data freshness…|Memeriksa umur data…
 Contact Checker|Pemeriksa Kontak
 Contact type|Jenis kontak
 Policy Search|Pencarian Kebijakan

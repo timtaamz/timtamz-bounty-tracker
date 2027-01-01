@@ -130,3 +130,27 @@ test('remove entry uses inline confirmation and cannot be resurrected by autosav
  assert.match(app,/const autosaveEntry=\(\)=>\{if\(removed\)return/)
  assert.doesNotMatch(app,/\$\('remove'\)\.onclick=\(\)=>\{if\(confirm/)
 })
+
+test('audit branding, crawler content, freshness and unknown data',async()=>{
+ const {normalizeKyc}=await import('../lib/data.js')
+ assert.equal(normalizeKyc({kyc:'unknown',identity_verification:'required'}),'Required')
+ assert.equal(normalizeKyc({kyc:'unknown',identity_verification:'not-required'}),'Not required')
+ assert.equal(normalizeKyc({kyc:'required',identity_verification:'not-required'}),'Unknown')
+ assert.equal(normalizeKyc({kyc:'unknown',identity_verification:'unknown'}),'Unknown')
+ const [home,legal,handler,catalog,app,planner,favicon]=await Promise.all([
+  readFile('public/index.html','utf8'),readFile('lib/legal.js','utf8'),readFile('lib/handler.js','utf8'),
+  readFile('public/catalog.js','utf8'),readFile('public/app.js','utf8'),readFile('public/planner.js','utf8'),
+  readFile('public/favicon.svg','utf8')])
+ assert.match(home,/<noscript>[\s\S]*Timtamz Bounty Tracker[\s\S]*Unknown KYC/)
+ assert.match(home,/og:image" content="https:\/\/timtamz-bounty-tracker\.vercel\.app\/sage\.svg"/)
+ assert.match(home,/og:image:alt" content="Timtamz Bounty Tracker sage/)
+ assert.match(home,/id="freshnessSummary"/)
+ assert.match(catalog,/Recheck due/)
+ assert.match(app,/Last checked within 7 days/)
+ assert.match(planner,/Unknown · Not verified/)
+ assert.match(legal,/<h1>\$\{esc\(title\)\} · Timtamz Bounty Tracker<\/h1>/)
+ assert.match(legal,/favicon\.svg\?v=sage2/)
+ assert.match(handler,/<h1>Timtamz Bounty Tracker API<\/h1>/)
+ assert.match(handler,/sage notebook artwork/)
+ assert.ok(Buffer.byteLength(favicon)<20000)
+})

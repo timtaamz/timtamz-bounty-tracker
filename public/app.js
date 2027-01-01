@@ -31,6 +31,11 @@ if($('totalRecords'))$('totalRecords').textContent=sourceInfo.total+' total reco
 if($('dataStatus'))$('dataStatus').textContent=dataState.fallback?'Fallback data · live data unavailable':dataState.stale?'Stale snapshot':'Live data'
 const find=id=>rows.find(r=>r.id===id)
 const visible=rows.filter(r=>!r.hidden)
+if($('freshnessSummary')){
+ const ages=visible.map(r=>checkedAgeDays(r.lastChecked)).filter(age=>age!==null)
+ const fresh=ages.filter(age=>age<=7).length,oldest=visible.map(r=>r.lastChecked).filter(Boolean).sort()[0]
+ $('freshnessSummary').textContent=ages.length?('Last checked within 7 days: '+fresh+'/'+ages.length+' visible programs · Recheck due: '+(ages.length-fresh)+' · Oldest check: '+oldest+' ('+checkedAgeLabel(oldest)+')'):'Last checked date unavailable'
+}
 function toast(s){$('toast').textContent=s;clearTimeout(timer);timer=setTimeout(()=>$('toast').textContent='',3500)}
 const states=['Unseen','Researching','In progress','Reported','Paid','Skipped']
 const providers={google:'Google',github:'GitHub',twitter:'X'}
@@ -118,7 +123,8 @@ function detail(r){
  const url=r.url
  show(head+badge(r.status,'blue')+'<p>Check the official program policy before acting. Listing grants no testing permission.</p>'+
  '<div class="actions"><button class="primary" data-tool="1" data-program="'+r.id+'">Check contact</button><button data-tool="7" data-program="'+r.id+'">Build report</button></div>'+(url?pair('Official program URL','<a target="_blank" rel="noopener noreferrer" href="'+esc(url)+'">'+esc(url)+'</a>'):'')+pair('Report contact',r.contact||'Contact not verified')+
- pair('Scope',esc(r.scopeDetail||r.scope))+pair('Safe harbour',r.safe)+pair('KYC',r.kyc)+pair('Added',r.added||'—')+pair('Last checked',r.lastChecked||'—')+
+ pair('Scope',esc(r.scopeDetail||r.scope))+pair('Safe harbour',r.safe)+pair('KYC',r.kyc+(r.kyc==='Unknown'?' · Not verified; unknown does not mean no KYC':''))+pair('Added',r.added||'—')+pair('Last checked',(r.lastChecked||'—')+' · '+checkedAgeLabel(r.lastChecked))+
+
  '<h3>Reward table · '+r.currency+'</h3>'+(r.rewards.length?'<table><thead><tr><th>Tier</th><th>Up to</th></tr></thead><tbody>'+r.rewards.map(t=>'<tr><td>'+t.label+'</td><td>'+moneyFmt(t.max,r.currency)+'</td></tr>').join('')+'</tbody></table>':'Undisclosed')+(r.old?pair('Previous maximum',moneyFmt(r.old,r.currency)):'')+
  (r.score===null?'<p>Unranked · Paused</p>':'<button class="explain" data-grade="'+r.id+'">Program score · '+r.score+'/100 · Why this score?</button>')+
  (!user?'<button class="primary" id="unlock">Sign in to add notes</button>':'<h3>My notebook</h3><label class="bookmark"><input type="checkbox" id="saved"> Saved program</label><label>Personal status <select id="state">'+options(states)+'</select></label><textarea id="note" aria-label="Personal notes" maxlength="10000" rows="4" placeholder="Write a private note…"></textarea><div class="actions"><button class="primary" id="commit">Save entry</button>'+(notes[r.id]?'<button id="remove">Remove entry</button>':'')+'</div>'))

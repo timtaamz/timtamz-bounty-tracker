@@ -122,6 +122,17 @@ function newEnough(dateStr, days) {
   return age >= -86400000 && age <= days * 86400000
 }
 
+function checkedAgeDays(dateStr, now = Date.now()) {
+  const time = Date.parse((dateStr || '') + 'T12:00:00Z')
+  return Number.isFinite(time) ? Math.max(0, Math.floor((now - time) / 86400000)) : null
+}
+function checkedAgeLabel(dateStr) {
+  const age = checkedAgeDays(dateStr)
+  if (age === null) return 'Unknown'
+  const label = age === 0 ? 'today' : age + (age === 1 ? ' day ago' : ' days ago')
+  return label + (age > 7 ? ' · Recheck due' : '')
+}
+
 function llms(lang = 'en') {
   const s = sourceInfo, id = lang === 'id'
   return ['# Timtamz Bounty Tracker', hubBase, '',
