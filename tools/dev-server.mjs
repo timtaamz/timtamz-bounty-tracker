@@ -1,6 +1,6 @@
 // Local development server: serves public/ statically and routes the
 // API/public data paths through lib/handler.js, mirroring Vercel.
-// Usage: BOUNTY_DATA_DIR=../data-repo/data node scripts/dev-server.mjs
+// Usage: BOUNTY_DATA_DIR=../data-repo/data node tools/dev-server.mjs
 import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
