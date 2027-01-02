@@ -1,4 +1,7 @@
-<img width="100%" src="docs/assets/notebook.svg" alt="Timtamz Bounty Tracker">
+<picture>
+  <source media="(prefers-reduced-motion: reduce)" srcset="./assets/timtamz-bounty-tracker.png">
+  <img src="./assets/timtamz-bounty-tracker-lite.webp" width="100%" alt="Timtamz">
+</picture>
 
 # Timtamz Bounty Tracker
 
