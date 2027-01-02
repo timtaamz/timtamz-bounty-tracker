@@ -1,7 +1,7 @@
 const {chromium}=require('playwright'), assert=require('node:assert/strict'),{spawn}=require('node:child_process')
 ;(async()=>{
  const dir=await (await import('./fixture.mjs')).fixture()
- const server=spawn(process.execPath,['scripts/dev-server.mjs'],{env:{PATH:process.env.PATH,BOUNTY_DATA_DIR:dir,PORT:'4239'}})
+ const server=spawn(process.execPath,['tools/dev-server.mjs'],{env:{PATH:process.env.PATH,BOUNTY_DATA_DIR:dir,PORT:'4239'}})
  let b
  try{
  await new Promise((ok,no)=>{server.stdout.once('data',ok);server.once('exit',()=>no(Error('server failed')))})
