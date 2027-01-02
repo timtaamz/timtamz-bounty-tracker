@@ -1,5 +1,5 @@
 let choice='',activePage=''
-const pageLink=(path,name)=>'<a href="'+(path.startsWith('/program/')?'':'/#')+path+'" class="routeLink">'+esc(name)+'</a>'
+const pageLink=(path,name)=>'<a href="'+(path.startsWith('/program/')?'':'/#')+path+'" class="routeLink"'+(path.startsWith('/program/')&&name!=='Program page'?' translate="no"':'')+'>'+esc(name)+'</a>'
 const endpoints=[['/changes','Changes'],['/changes.xml','RSS'],['/api','API'],['/api/mcp','MCP'],['/llms.txt','llms.txt']]
 const homeTitle='Timtamz • Bounty Tracker'
 function paintChoices(){
@@ -58,7 +58,7 @@ function route(){
  activePage=path;tool=0;dash=false
  $('dashboard').hidden=$('workspace').hidden=$('public').hidden=true
  $('reader').hidden=false
- $('reader').innerHTML='<div class="readnav"><button id="home">'+icon('grid')+' All Programs</button>'+pageLink('/program','Program pages')+endpoints.map(([p,n])=>pageLink(p,n)).join('')+'</div><div class="strip"><strong>'+(dataState.fallback?'Fallback snapshot':dataState.stale?'Stale snapshot':'Live data')+'</strong><code translate="no">'+hubBase+path+'</code></div><div id="sheet"></div>'
+ $('reader').innerHTML='<div class="readnav"><button id="home">'+icon('grid')+' All Programs</button>'+pageLink('/program','Program pages')+endpoints.map(([p,n])=>pageLink(p,n)).join('')+'</div><div class="strip"><strong>'+dataLabel()+'</strong><code translate="no">'+hubBase+path+'</code></div><div id="sheet"></div>'
  document.querySelectorAll('.readnav a').forEach(a=>a.classList.toggle('chosen',a.hash===location.hash))
  if(path==='/program')$('sheet').innerHTML=panel('Program pages',catalog.map(p=>'<div class="pair">'+pageLink('/program/'+p.slug,p.company)+badge(p.status,'blue')+'</div>').join(''))
 
@@ -78,7 +78,7 @@ function changes(){
  $('sheet').innerHTML=panel('Changes','<div class="quick"><select id="eventKind" aria-label="Changes">'+options(['All','New program','Reward Changes','Paused'])+'</select>'+pageLink('/changes.xml','RSS')+'</div><div id="events"></div>')
  function showEvents(){
  const kind=['','new','reward','paused'][$('eventKind').selectedIndex]
- $('events').innerHTML=changeLog.filter(x=>!kind||x.type===kind).map(x=>'<div class="changeRow"><time>'+x.date+'</time>'+pageLink('/program/'+x.slug,x.company)+badge({new:'New program',paused:'Paused',reward:'Reward updated'}[x.type],x.type==='new'?'green':'blue')+'<b>'+(x.type==='reward'?moneyFmt(x.before,x.currency)+' → '+moneyFmt(x.after,x.currency):'')+'</b></div>').join('')
+ $('events').innerHTML=changeLog.filter(x=>!kind||x.type===kind).map(x=>'<div class="changeRow"><time>'+x.date+'</time>'+pageLink('/program/'+x.slug,x.company)+badge({new:'New program',paused:'Paused',reward:'Reward updated'}[x.type],x.type==='new'?'green':'blue')+'<b>'+(x.type==='reward'?moneyFmt(x.before,x.currency)+' → '+moneyFmt(x.after,x.currency):'')+'</b></div>').join('')||'<p>No changes recorded yet.</p>'
  }
  $('eventKind').onchange=showEvents;showEvents()
 }
@@ -120,6 +120,7 @@ function consolePage(mcp){
  }
  async function copyResult(value){try{await navigator.clipboard.writeText(value);toast('Copied')}catch{prompt(translateUI('Copy'),value)}}
  $('result').insertAdjacentHTML('beforebegin','<p role="status" id="http"></p>'+actions(btn('Copy URL','copyUrl')+btn('Copy JSON','copyJson')))
+ $('params').oninput=()=>run(true)
  $('method').onchange=params
  $('requestForm').onsubmit=e=>{e.preventDefault();run(false)}
  params()
