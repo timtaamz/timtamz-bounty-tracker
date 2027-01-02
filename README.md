@@ -1,6 +1,6 @@
 <picture>
-  <source media="(prefers-reduced-motion: reduce)" srcset="./assets/timtamz-bounty-tracker.png">
-  <img src="./assets/timtamz-bounty-tracker-lite.webp" width="100%" alt="Timtamz">
+  <source media="(prefers-reduced-motion: reduce)" srcset="./public/assets/hero/timtamz-bounty-tracker.png">
+  <img src="./public/assets/hero/timtamz-bounty-tracker-lite.webp" width="100%" alt="Timtamz">
 </picture>
 
 # Timtamz Bounty Tracker
@@ -180,7 +180,7 @@ The program pages, RSS, llms.txt, API and MCP are based on the same public data 
 | [`api/[...route].js`](api/%5B...route%5D.js) | Entry point for public server requests. |
 | [`lib/data.js`](lib/data.js) | Server-side runtime reads, normalization, privacy filtering and caching. |
 | [`lib/handler.js`](lib/handler.js) | Public pages, API, MCP, RSS and llms.txt responses. |
-| [`tests/api.test.mjs`](tests/api.test.mjs) | Automated tests for the data layer, privacy, routes, MCP and fallback behavior. |
+| [`tools/tests/api.test.mjs`](tools/tests/api.test.mjs) | Automated tests for the data layer, privacy, routes, MCP and fallback behavior. |
 | [`docs/BACKEND.md`](docs/BACKEND.md) | Proposed account-backed storage and authorization design. |
 
 ## 9. Maintenance
@@ -193,7 +193,7 @@ The data maintenance workflow is separate from website development. Daily screen
 4. Review the private dataset's manifest, statistics and change records for consistency. Record changes only when supported by evidence.
 5. Confirm that hidden records and private fields remain excluded from all public payloads, including change events.
 6. Review the data pull request before accepting changes into the approved dataset.
-7. When maintaining website code, verify the data layer, public routes, MCP tools, fallback behavior and both interface languages. The automated API tests are documented in [`tests/api.test.mjs`](tests/api.test.mjs).
+7. When maintaining website code, verify the data layer, public routes, MCP tools, fallback behavior and both interface languages. The automated API tests are documented in [`tools/tests/api.test.mjs`](tools/tests/api.test.mjs).
 
 ## 10. More from Timtamz
 
@@ -212,4 +212,4 @@ The animated notebook hero and Timtamz character are part of the owner's visual 
 
 The initial program dataset was migrated from the owner's earlier tracker snapshot into the Timtamz Bounty Tracker schema. Program facts and policy references belong to their respective sources, and the owner's dataset attribution is maintained separately with the private data.
 
-The tracker credits Timtamz Bounty Tracker in public data responses. This project is licensed under the [Timtamz License](LICENSE).
+The tracker credits Timtamz Bounty Tracker in public data responses. This project is licensed under the [Timtamz License](docs/LICENSE).
