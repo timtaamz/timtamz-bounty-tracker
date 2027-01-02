@@ -9,13 +9,14 @@ function validExperience(p){
  if(x===undefined)return true
  const id=k=>visible.some(r=>r.id===k)
  const str=v=>typeof v==='string'
- const validEntry=v=>v&&states.includes(v.status)&&typeof v.saved==='boolean'&&str(v.note)&&Number.isFinite(v.updated)
- const report=v=>v&&id(v.id)&&str(v.title)&&str(v.memo)&&str(v.date)&&str(v.amount)&&outcomes.includes(v.outcome)&&replies.includes(v.reply)&&(!v.uid||str(v.uid))
- return !!(x&&x.view&&Array.isArray(x.view.order)&&x.view.order.length===7&&new Set(x.view.order).size===7&&x.view.order.every(n=>Number.isInteger(n)&&n>=0&&n<7)&&Array.isArray(x.view.hidden)&&x.view.hidden.every(n=>x.view.order.includes(n))&&Array.isArray(x.recent)&&x.recent.every(id)&&x.forms&&typeof x.forms==='object'&&!Array.isArray(x.forms)&&Object.values(x.forms).every(report)&&Array.isArray(x.bin)&&x.bin.every(t=>t&&Number.isFinite(t.time)&&(t.kind==='note'?id(t.data?.id)&&validEntry(t.data.entry):t.kind==='report'&&report(t.data)&&validDay(t.data.date)&&(!t.data.paidDate||validDay(t.data.paidDate))))&&(!x.last||id(x.last.id)&&[0,3,6,7].includes(x.last.n)))
+ const validEntry=v=>v&&states.includes(v.status)&&typeof v.saved==='boolean'&&str(v.note)&&v.note.length<=10000&&Number.isFinite(v.updated)
+ const report=v=>v&&id(v.id)&&str(v.title)&&str(v.memo)&&str(v.date)&&str(v.amount)&&validTimeline(v.timeline)&&outcomes.includes(v.outcome)&&replies.includes(v.reply)&&(!v.uid||str(v.uid))
+ return !!(x&&x.view&&Array.isArray(x.view.order)&&x.view.order.length===7&&new Set(x.view.order).size===7&&x.view.order.every(n=>Number.isInteger(n)&&n>=0&&n<7)&&Array.isArray(x.view.hidden)&&x.view.hidden.every(n=>x.view.order.includes(n))&&Array.isArray(x.recent)&&x.recent.every(id)&&x.forms&&typeof x.forms==='object'&&!Array.isArray(x.forms)&&Object.values(x.forms).every(report)&&Array.isArray(x.bin)&&x.bin.every(t=>t&&Number.isFinite(t.time)&&(t.kind==='note'?id(t.data?.id)&&validEntry(t.data.entry):t.kind==='report'&&report(t.data)&&Number.isFinite(Number(t.data.amount))&&Number(t.data.amount)>=0&&validDay(t.data.date)&&(!t.data.paidDate||validDay(t.data.paidDate))))&&(!x.last||id(x.last.id)&&[0,3,6,7].includes(x.last.n)))
 }
 function syncState(s){
  saveLabel=s
- for(const id of ['syncLabel','draftHint','entrySync','autosave'])if($(id))$(id).textContent=s
+ for(const id of ['syncLabel','draftHint','entrySync'])if($(id))$(id).textContent=s
+ if($('autosave')&&user)$('autosave').innerHTML=esc(s)+' · '+literal(displayName())
 }
 function queueWrite(){
  if(!user)return
@@ -46,7 +47,7 @@ function resumeWork(){
  if(l.n===6&&l.uid){const i=work().reports.findIndex(x=>x.uid===l.uid);if(i>=0)tracker(i)}
 }
 function recent(){
- show('<h2>Recently viewed</h2>'+(extras().recent.filter(id=>find(id)).map(id=>'<button class="entry" data-open="'+id+'">'+logo(find(id))+find(id).name+'</button>').join('')||'<p>Open a program to start.</p>'))
+ show('<h2>Recently viewed</h2>'+(extras().recent.filter(id=>find(id)).map(id=>'<button class="entry" data-open="'+id+'">'+logo(find(id))+companyText(find(id))+'</button>').join('')||'<p>Open a program to start.</p>'))
 }
 function snapshot(){
  return structuredClone({entries:notes,history:profile.history,reports:work().reports,bin:extras().bin,forms:extras().forms,last:extras().last,notices:profile.notices})
@@ -77,7 +78,7 @@ function bin(kind,data){extras().bin.unshift({kind,data:structuredClone(data),ti
 function trashEntry(r){if(notes[r.id])bin('note',{id:r.id,entry:notes[r.id]})}
 function trash(){
  const items=extras().bin
- show('<h2>Trash</h2><p>Last 30 deleted notes and reports</p>'+items.map(({kind,data,time},i)=>'<div class="task"><b>'+find(data.id).name+' · '+(kind==='note'?'Personal notes':'Report')+'</b><p translate="no">'+esc((kind==='note'?data.entry.note:data.title).slice(0,90))+'</p><small>'+dateText(time)+'</small><div class="quick">'+btn('Restore','back'+i)+btn('Delete permanently','purge'+i)+'</div></div>').join('')+(items.length?'':'<p>Trash is empty.</p>'))
+ show('<h2>Trash</h2><p>Last 30 deleted notes and reports</p>'+items.map(({kind,data,time},i)=>'<div class="task"><b>'+companyText(find(data.id))+' · '+(kind==='note'?'Personal notes':'Report')+'</b><p translate="no">'+esc((kind==='note'?data.entry.note:data.title).slice(0,90))+'</p><small>'+dateText(time)+'</small><div class="quick">'+btn('Restore','back'+i)+btn('Delete permanently','purge'+i)+'</div></div>').join('')+(items.length?'':'<p>Trash is empty.</p>'))
  items.forEach(({kind,data},i)=>{
  $('back'+i).onclick=()=>{
  if(kind==='note'&&notes[data.id]&&!confirm(translateUI('Replace current entry?')))return
@@ -124,19 +125,19 @@ function quickList(){
 }
 function launch(fn){if(dialog.open)dialog.close();fn()}
 function choices(title,list){
- show('<h2>'+title+'</h2><div class="choices">'+list.map(([name],i)=>'<button id="action'+i+'">'+name+icon('right')+'</button>').join('')+'</div>')
+ show('<h2>'+title+'</h2><div class="choices">'+list.map(([name],i)=>'<button id="action'+i+'">'+(user&&name===displayName()?literal(name):esc(name))+icon('right')+'</button>').join('')+'</div>')
  list.forEach(([,fn],i)=>$('action'+i).onclick=()=>launch(fn))
  dialog.className='menu chooser'
 }
 function palette(){
- const list=[...groups.flat(),...quickList(),...visible.map(r=>[r.name,()=>detail(r)])]
+ const list=[...groups.flat(),...quickList(),...visible.map(r=>[r.name,()=>detail(r),true])]
  show('<h2>Command palette</h2><input id="command" placeholder="Find tools or programs…" autocomplete="off"><div class="choices" id="matches"></div><p>Ctrl + K · ↑ ↓ · Enter · Esc</p>')
  let found=[],idx=0
  function filter(){
  const q=$('command').value.toLowerCase().trim()
  found=list.filter(([k])=>(k+' '+translateUI(k)).toLowerCase().includes(q))
  idx=0
- $('matches').innerHTML=found.map(([name],i)=>'<button data-index="'+i+'">'+name+icon('right')+'</button>').join('')||'<p>No matches. Try clearing the filters.</p>'
+ $('matches').innerHTML=found.map(([name,,company],i)=>'<button data-index="'+i+'">'+(company?literal(name):esc(name))+icon('right')+'</button>').join('')||'<p>No matches. Try clearing the filters.</p>'
  Array.from($('matches').querySelectorAll('button')).forEach((b,i)=>b.onclick=()=>launch(found[i][1]))
  highlight()
  }
@@ -151,7 +152,7 @@ function palette(){
 }
 function settings(){
  const v=extras().view
- show('<h2>Settings</h2><p>'+(user?escapeText(displayName())+' · '+providers[account.provider]:'Guest')+'</p>'+[['compact','Compact mode'],['reduce','Reduce motion']].map(([k,s])=>'<label class="pref"><input type="checkbox" id="'+k+'" '+(v[k]?'checked':'')+'>'+s+'</label>').join('')+pair('Ctrl / ⌘ + K','Command palette')+pair('/','Search programs')+pair('Alt + N','Quick actions')+pair('Ctrl + Z / Y','Undo / Redo')+actions(btn('Quick tour','tourBtn')+btn('Done','settingsDone',true)))
+ show('<h2>Settings</h2><p>'+(user?literal(displayName())+' · '+providers[account.provider]:'Guest')+'</p>'+[['compact','Compact mode'],['reduce','Reduce motion']].map(([k,s])=>'<label class="pref"><input type="checkbox" id="'+k+'" '+(v[k]?'checked':'')+'>'+s+'</label>').join('')+pair('Ctrl / ⌘ + K','Command palette')+pair('/','Search programs')+pair('Alt + N','Quick actions')+pair('Ctrl + Z / Y','Undo / Redo')+actions(btn('Quick tour','tourBtn')+btn('Done','settingsDone',true)))
  for(const k of ['compact','reduce'])$(k).onchange=e=>{v[k]=e.target.checked;paintDock();if(user)persist();else try{localStorage.setItem('tt.guest.view',JSON.stringify(v))}catch{}}
  $('settingsDone').onclick=()=>dialog.close();$('tourBtn').onclick=()=>tour()
 }
@@ -191,7 +192,7 @@ function startV2(){
  paintDock()
  for(const evt of ['online','offline'])window.addEventListener(evt,paintDock)
  document.addEventListener('keydown',e=>{
- if(dialog.open)return
+ if(dialog.open||!visible.length)return
  if(e.target.closest('input,textarea,select,[contenteditable]')&&!((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k'))return
  const k=e.key.toLowerCase(),ctrl=e.ctrlKey||e.metaKey
  if(ctrl&&k==='k'){e.preventDefault();palette()}
