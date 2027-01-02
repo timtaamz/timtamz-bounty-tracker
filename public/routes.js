@@ -1,6 +1,6 @@
 // Only known destinations enter history. Never serialize filters, notes, form values or account identifiers.
 const toolsPaths=['/','/workspace/contact','/workspace/lookup','/reports/markdown','/workspace/policy','/workspace/toolbox','/reports/tracker','/reports/builder']
-const deskPaths=['/dashboard','/dashboard/watchlist','/dashboard/calendar','/dashboard/earnings','/dashboard/statistics','/account/privacy']
+const deskPaths=['/dashboard','/dashboard/watchlist','/dashboard/calendar','/dashboard/earnings','/dashboard/statistics','/account/privacy','/dashboard/board']
 const tabPaths={'My Notes':'/workspace/notes','Saved Programs':'/workspace/saved','Recently Added':'/#new','Reward Changes':'/#rewards','Paused':'/#paused','Community Flags':'/#flags'}
 const validPaths=new Set([...toolsPaths,...deskPaths,...Object.values(tabPaths),'/account','/workspace','/reports','/account/recovery',...['new','reward','full','paused'].map(k=>'/#list-'+k)])
 let navigating=false

@@ -8,8 +8,8 @@ function validPlanner(p){
  return (!p.work||Array.isArray(p.work.reports)&&p.work.reports.every(x=>x&&(!x.paidDate||validDay(x.paidDate))&&validDay(x.date)&&Number.isFinite(Number(x.amount))))&&
  (!q||Array.isArray(q.watch)&&q.watch.every(known)&&Array.isArray(q.tasks)&&q.tasks.every(t=>t&&known(t.id)&&validDay(t.date)&&typeof t.text==='string'&&typeof t.done==='boolean')&&typeof q.alerts==='boolean'&&typeof q.mask==='boolean')
 }
-const due=()=>user&&planner().alerts?planner().tasks.filter(t=>!t.done&&t.date<=today()):[]
-const deskNames=['Overview','Watchlist','Calendar','Earnings','Personal statistics','Privacy Center']
+const due=()=>user&&planner().alerts?[...planner().tasks,...automaticTasks()].filter(t=>!t.done&&t.date<=today()):[]
+const deskNames=['Overview','Watchlist','Calendar','Earnings','Personal statistics','Privacy Center','Board']
 const deskBtn=(i,s=deskNames[i])=>'<button data-desk="'+i+'">'+s+'</button>'
 const money=n=>planner().mask?'••••':new Intl.NumberFormat('en-US',{style:'currency',currency:'USD'}).format(n)
 const reviewDate=r=>r.lastChecked||''
@@ -19,6 +19,7 @@ function watchLabel(r){return user&&planner().watch.includes(r.id)?'Unwatch':'Wa
 function programExtras(r){
  const host=$('inside').querySelector('.actions')
  host.insertAdjacentHTML('afterend','<div class="quick">'+btn(watchLabel(r),'watchOne')+btn('Add reminder','remindOne')+'</div><div class="fresh"><b>Data freshness</b>'+freshness(r)+'</div><details class="timeline"><summary>Reward history · Program changelog</summary>'+programHistory(r)+'</details>'+panel('Program data quality',pair('KYC',r.kyc==='Unknown'?'Unknown · Not verified':esc(r.kyc))+pair('Contact',r.contact?'Published':'Contact unavailable · Not verified')+pair('Last checked',esc((r.lastChecked||'—')+' · '+checkedAgeLabel(r.lastChecked)))+pair('Scope',esc(r.scopeDetail||r.scope))+pair('Reward',r.max?moneyFmt(r.max,r.currency):'Undisclosed · Not verified')))
+ mountDetails(r)
  $('watchOne').onclick=()=>{
  const toggle=()=>{const a=planner().watch,i=a.indexOf(r.id);if(i<0)a.push(r.id);else a.splice(i,1);persist();if(dash)render()}
  if(!user){dialog.close();login(()=>{toggle();detail(r)});return}
@@ -41,17 +42,17 @@ function mountPlanner(){
  d.querySelector('.summary').hidden=d.querySelector('.board').hidden=deskPage!==0
  if(!deskPage){
  const q=planner()
- $('planner').innerHTML='<div class="tiles">'+tile('Watching',q.watch.length,1)+tile('Open reminders',q.tasks.filter(x=>!x.done).length,2)+tile('Paid total',money(sumPaid(work().reports)),3)+tile('Reports',work().reports.length,4)+'</div>'
+ $('planner').innerHTML='<div class="tiles">'+tile('Watching',q.watch.length,1)+tile('Open reminders',q.tasks.filter(x=>!x.done).length+automaticTasks().length,2)+tile('Paid total',money(sumPaid(work().reports)),3)+tile('Reports',work().reports.length,4)+'</div>'
  const updates=changeLog.filter(c=>c.type==='reward').slice(0,8)
  if(updates.length)$('planner').insertAdjacentHTML('beforeend',panel('Reward Changes',updates.map(c=>pair(esc(c.company+' · '+c.date),esc(moneyFmt(c.before,c.currency)+' → '+moneyFmt(c.after,c.currency)))).join('')))
- }else [null,watchPage,calendar,earnings,statistics,privacy][deskPage]()
+ }else [null,watchPage,calendar,earnings,statistics,privacy,drawBoard][deskPage]()
 }
 function tile(label,value,i){if(i===deskPage)return '<div class="readTile"><span>'+label+'</span><b>'+value+'</b></div>';return '<button data-desk="'+i+'"><span>'+label+'</span><b>'+value+'</b></button>'}
 function watchPage(){
  const w=planner().watch
  $('planner').innerHTML='<article><h3>Watchlist · '+w.length+'</h3><p class="muted">Watch a program in its details or add it here.</p><div class="quick"><select id="watchPick" aria-label="Program">'+programs(w[0])+'</select>'+btn('Watch changes','watchAdd',true)+'</div></article><div class="notecards">'+w.map(id=>{
  const r=find(id)
- return panel(companyText(r),'<div class="fresh">'+badge(r.status,'blue')+freshness(r)+'</div>'+programHistory(r)+actions('<button data-open="'+id+'">View program</button><button data-unwatch="'+id+'">Unwatch</button>'))
+ return panel(companyText(r),'<div class="fresh">'+badge(r.status,'blue')+freshness(r)+'</div>'+programHistory(r)+policyRows(r)+actions('<button data-open="'+id+'">View program</button><button data-unwatch="'+id+'">Unwatch</button>'))
  }).join('')+'</div>'
  $('watchAdd').onclick=()=>{const id=$('watchPick').value;if(!w.includes(id))w.push(id);persist();watchPage()}
  document.querySelectorAll('[data-unwatch]').forEach(el=>el.onclick=()=>{w.splice(w.indexOf(el.dataset.unwatch),1);persist();watchPage()})
@@ -75,10 +76,10 @@ function calendar(){
  const events=work().reports.flatMap(r=>[{date:r.date,label:'Reported',r},...(r.outcome==='Paid'?[{date:r.paidDate||r.date,label:'Paid',r}]:[])])
  const cells=Array.from({length:last},(_,i)=>{
  const date=month+'-'+String(i+1).padStart(2,'0')
- return '<button data-day="'+date+'" aria-label="'+date+'" aria-pressed="'+(date===focusDate)+'" class="'+(date===today()?'today':'')+'">'+(i+1)+'<span>'+(q.tasks.some(t=>t.date===date&&!t.done)?'●':'')+(events.some(t=>t.date===date)?'◆':'')+'</span></button>'
+ return '<button data-day="'+date+'" aria-label="'+date+'" aria-pressed="'+(date===focusDate)+'" class="'+(date===today()?'today':'')+'">'+(i+1)+'<span>'+([...q.tasks,...automaticTasks()].some(t=>t.date===date&&!t.done)?'●':'')+(events.some(t=>t.date===date)?'◆':'')+'</span></button>'
  }).join('')
- const tasks=q.tasks.map((t,i)=>({...t,i})).sort((a,b)=>a.date.localeCompare(b.date))
- const line=t=>'<div class="task"><b translate="no">'+esc(t.text)+'</b><p>'+companyText(find(t.id))+' · '+t.date+' · '+(t.done?'Completed':t.date<today()?'Overdue':t.date===today()?'Today':'Upcoming')+'</p><div class="quick"><button data-done="'+t.i+'">'+(t.done?'Reopen':'Complete')+'</button><button data-edit-task="'+t.i+'">Edit</button><button data-drop="'+t.i+'">Delete</button></div></div>'
+ const tasks=q.tasks.map((t,i)=>({...t,i})).concat(automaticTasks()).sort((a,b)=>a.date.localeCompare(b.date))
+ const line=t=>t.auto?followLine(t):'<div class="task"><b translate="no">'+esc(t.text)+'</b><p>'+companyText(find(t.id))+' · '+t.date+' · '+(t.done?'Completed':t.date<today()?'Overdue':t.date===today()?'Today':'Upcoming')+'</p><div class="quick"><button data-done="'+t.i+'">'+(t.done?'Reopen':'Complete')+'</button><button data-edit-task="'+t.i+'">Edit</button><button data-drop="'+t.i+'">Delete</button></div></div>'
  const dayEvents=events.filter(x=>x.date===focusDate).map(x=>'<p>'+companyText(find(x.r.id))+' · '+x.label+' · <span translate="no">'+esc(x.r.title)+'</span></p>').join('')
  const dayTasks=tasks.filter(t=>t.date===focusDate).map(line).join('')
  $('planner').innerHTML='<div class="notecards">'+panel('Calendar','<div class="quick">'+btn('←','prev')+'<input type="month" aria-label="Month" id="month" value="'+month+'">'+btn('→','next')+btn('Today','today')+'</div><div class="monthGrid">'+['Mon','Tue','Wed','Thu','Fri','Sat','Sun'].map(x=>'<b>'+x+'</b>').join('')+'<i style="display:contents">'+'</i>'+'<span></span>'.repeat(offset)+cells+'</div><p class="muted">● Reminder · ◆ Report activity</p>'+actions(btn('Add reminder','addTask',true)+jump(6,'Report tracker')))+panel(focusDate,dayEvents+dayTasks||'<p>No activity on this day.</p>')+'</div>'+panel('All reminders · '+tasks.length,'<p class="muted">Due reminders appear in the bell while this page is open. No background delivery.</p>'+ (tasks.map(line).join('')||'<p>No reminders yet.</p>'))
@@ -104,7 +105,7 @@ function earnings(){
 function statistics(){
  const a=work().reports,n=a.length,replied=a.filter(r=>r.reply!=='Awaiting reply').length
  const bars=keys=>keys.map(k=>{const size=a.filter(r=>r.reply===k||r.outcome===k).length;return '<div class="rewardRow"><span>'+k+'</span><div class="track"><i style="width:'+100*size/(n||1)+'%"></i></div><b>'+size+'</b></div>'}).join('')
- $('planner').innerHTML='<div class="tiles">'+tile('Reports',n,4)+tile('Reply rate',n?Math.round(100*replied/n)+'%':'—',4)+tile('Programs',new Set(a.map(x=>x.id)).size,4)+tile('Personal notes',Object.values(notes).filter(x=>x.note).length,4)+'</div><div class="notecards">'+panel('Reply status',bars(replies))+panel('Outcome',bars(outcomes))+'</div>'+actions(jump(6,'Report tracker'))
+ $('planner').innerHTML='<div class="tiles">'+tile('Reports',n,4)+tile('Reply rate',n?Math.round(100*replied/n)+'%':'—',4)+tile('Programs',new Set(a.map(x=>x.id)).size,4)+tile('Personal notes',Object.values(notes).filter(x=>x.note).length,4)+insightStats(a)+'</div><div class="notecards">'+panel('Reply status',bars(replies))+panel('Outcome',bars(outcomes))+'</div>'+actions(jump(6,'Report tracker'))
 }
 function privacy(){
  const q=planner()

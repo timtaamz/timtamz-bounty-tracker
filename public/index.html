@@ -20,7 +20,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Timtamz • Bounty Tracker</title>
 <link rel="icon" href="favicon.svg?v=black1" type="image/svg+xml">
-<link rel="stylesheet" href="style.css"><link rel="stylesheet" href="sage.css?v=373"><link rel="stylesheet" href="/folio.css"><script defer src="/folio.js"></script><noscript><style>#boot,header,#dock,#vbar,#switcher,#toolsNav,#directory,.target,.spread>.stats{display:none!important}body.loading .spread>*{visibility:visible}body.loading .spread{animation:none}</style></noscript></head>
+<link rel="stylesheet" href="style.css"><link rel="stylesheet" href="sage.css?v=373"><link rel="stylesheet" href="/folio.css"><link rel="stylesheet" href="/workflow.css"><script defer src="/folio.js"></script><noscript><style>#boot,header,#dock,#vbar,#switcher,#toolsNav,#directory,.target,.spread>.stats{display:none!important}body.loading .spread>*{visibility:visible}body.loading .spread{animation:none}</style></noscript></head>
 <body data-book="bounty" class="loading"><aside id="boot" role="status">Timtamz Bounty Tracker <progress aria-label="Loading"></progress><a href="/" id="reloadBook">Reload</a></aside>
 <a href="#content" class="skipLink">Skip to content</a><header><div class="brand"><img src="favicon.svg?v=black1" alt="Timtamz" width="40" height="40">Timtamz</div>
 <nav><button class="current" data-go="All Programs"><i data-i="grid"></i> Tracker</button><button data-go="My Notes"><i data-i="book"></i> My Notes <small id="noteCount">0</small></button></nav>
@@ -33,13 +33,13 @@
 </section>
 
 <noscript><article class="stats"><h2>Timtamz Bounty Tracker</h2><p>Directory and personal notebook for self-hosted bug bounty programs. Browse published rewards, safe harbour, scope, report contacts, KYC status and last-checked dates. Unknown KYC, contact or reward stays unknown until verified from an official source; unknown KYC never means KYC is not required. Listing grants no testing permission.</p><nav><a href="/program">Program pages</a> · <a href="/changes">Changes</a> · <a href="/api">API</a> · <a href="/llms.txt">llms.txt</a> · <a href="/privacy">Privacy Policy</a> · <a href="/terms">Terms of Service</a></nav></article></noscript>
-<article class="stats"><div class="stathead"><div class="stamp"><b><i data-i="clock"></i> Data snapshot</b><time id="snapshotTime">—</time></div><span id="totalRecords">—</span></div><div id="numbers"></div><p id="freshnessSummary" role="status"></p></article></div><article class="target" id="target"></article>
+<article class="stats"><div class="stathead"><div class="stamp"><b><i data-i="clock"></i> Data snapshot</b><time id="snapshotTime">—</time></div><span id="totalRecords">—</span></div><div id="numbers"></div><p id="freshnessSummary" role="status"></p></article></div><article class="target" id="target" aria-live="polite"></article>
 <section id="directory">
 <div class="sections"><div id="tabs"></div><div id="favorites"></div></div>
 <div class="tools"><label class="search"><i data-i="search"></i><input id="search" placeholder="Search programs…" aria-label="Search programs"></label><div id="filters"></div>
 <button id="reset" title="Reset filters" aria-label="Reset filters"><i data-i="reset"></i> Reset filters</button>
 <label class="sort"><i data-i="sort"></i><select id="sort" aria-label="Sort programs"><option>Highest score</option><option>Newest first</option><option>Highest reward</option><option>Company A–Z</option><option>Last checked</option></select></label></div>
-<button id="retryData" hidden>Retry</button><div id="collections"></div><div class="caption"><span id="count" aria-live="polite"></span><span class="sample" role="status" id="dataStatus"></span><span class="hint">Totals include hidden records. Only public programs have details.</span></div>
+<button id="retryData" hidden>Retry</button><div id="criteria"></div><div id="collections"></div><div class="caption"><span id="count" aria-live="polite"></span><span class="sample" role="status" id="dataStatus"></span><span class="hint">Totals include hidden records. Only public programs have details.</span></div>
 <div id="warning"></div><div id="list"></div><div id="more"></div></section>
 </div><footer><span>Timtamz • Bounty Tracker</span><span>Self-hosted bug bounty programs, tracked in one notebook.</span><nav><a href="/privacy">Privacy Policy</a> · <a href="/terms">Terms of Service</a></nav></footer>
 </main>

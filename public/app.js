@@ -76,32 +76,38 @@ const filters=[...$('filters').children]
 $('filters').insertAdjacentHTML('afterend','<select id="currency" aria-label="Currency"><option value="">Currency</option>'+options([...new Set(visible.filter(r=>r.max!=null).map(r=>r.currency))].sort())+'</select>')
 $('currency').onchange=()=>{pageLimit=8;drawList()}
 const byScore=(a,b)=>(b.score??-1)-(a.score??-1)||String(b.added).localeCompare(String(a.added))
-function target(){
- const r=visible.filter(x=>x.status==='Active'&&x.score!==null&&!states.slice(3).includes(personal(x))).sort((a,b)=>Number(!!notes[b.id]?.saved)-Number(!!notes[a.id]?.saved)||byScore(a,b))[0]
+function target(list){
+ const r=suggest(list)
  $('target').innerHTML='<div class="line">'+icon('target',21)+' Next Target</div>'+(r?
- '<div class="pick">'+logo(r)+'<h2>'+companyText(r)+'</h2></div><div class="policyFacts">'+badge(r.safe+' safe harbour',r.safe==='Full'?'green':'gray')+'<span>'+moneyFmt(r.max,r.currency)+'</span><span>'+r.tiers.length+' reward tiers</span><span>KYC · '+esc(r.kyc)+'</span></div><button class="grade" data-grade="'+r.id+'"><span>Program score</span><strong>'+r.score+'<small>/100</small></strong><span>Why this score? '+icon('right',14)+'</span></button><div class="actions"><button class="primary" data-open="'+r.id+'">View program '+icon('arrow')+'</button><button data-save="'+r.id+'">'+icon('save')+(notes[r.id]?.saved?'Saved':'Save')+'</button></div>':'<p>No remaining active programs. Update your notebook to revisit an entry.</p>')
+ '<div class="pick">'+logo(r)+'<h2>'+companyText(r)+'</h2></div><div class="policyFacts">'+badge(r.safe+' safe harbour',r.safe==='Full'?'green':'gray')+'<span>'+moneyFmt(r.max,r.currency)+'</span><span>'+r.tiers.length+' reward tiers</span><span>KYC · '+esc(r.kyc)+'</span></div><button class="grade" data-grade="'+r.id+'"><span>Program score</span><strong>'+r.score+'<small>/100</small></strong><span>Why this score? '+icon('right',14)+'</span></button><div class="actions"><button class="primary" data-open="'+r.id+'">View program '+icon('arrow')+'</button><button data-save="'+r.id+'">'+icon('save')+(notes[r.id]?.saved?'Saved':'Save')+'</button></div>':'<p>No eligible active program matches this view.</p>')
+ $('target').insertAdjacentHTML('beforeend',targetReason(r,list))
 }
 function render(){
  accountUI()
- target()
  $('noteCount').textContent=Object.values(notes).filter(n=>n.note).length
  document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('current',!dash&&(b.dataset.go==='My Notes'?tab==='My Notes':tab!=='My Notes')))
  $('tabs').innerHTML=Object.entries(tabs).slice(0,5).map(([s,i])=>'<button class="'+(tab===s?'current':'')+'" data-go="'+s+'">'+icon(i)+s+'</button>').join('')
  pageLimit=8;drawList()
 }
-function drawList(){
- paintChoices()
+function directoryRows(){
  const [safe,kyc,reward,scope,status,score]=filters.map(x=>x.value)
  const flags=tab==='Community Flags',change=tab==='Reward Changes'
  const q=$('search').value.trim().toLowerCase()
  let list=(flags?rows.filter(r=>r.hidden):visible).filter(r=>{
+ if(!flags&&!matchesCriteria(r))return false
  const currency=$('currency').value
  if(currency && r.currency!==currency || (choice==='reward'||currency)&&r.max==null)return false
  if(tab==='Recently Added'&&!newEnough(r.added,7)||change&&r.old==null||tab==='Paused'&&r.status!=='Paused'||tab==='My Notes'&&!notes[r.id]?.note||tab==='Saved Programs'&&!notes[r.id]?.saved)return false
- return (r.name+' '+r.id+' '+r.scope+' '+(r.scopeDetail||'')+' '+r.url+' '+(notes[r.id]?.note||'')).toLowerCase().includes(q)&&(!safe||safe===r.safe)&&(!kyc||kyc===r.kyc)&&(!reward||(reward==='Published'?r.max:reward==='Undisclosed'?!r.max:r.currency==='USD'&&r.max>=5000))&&(!scope||r.scope===scope)&&(!status||status===r.status)&&(!score||r.score!==null&&(score==='Below 75'?r.score<75:r.score>=parseInt(score)))
+ return (r.name+' '+r.id+' '+r.scope+' '+(r.scopeDetail||'')+' '+r.url+' '+(notes[r.id]?.note||'')).toLowerCase().includes(q)&&(!safe||safe===r.safe)&&(!kyc||kyc===r.kyc)&&(!reward||(reward==='Published'?r.max!=null:reward==='Undisclosed'?r.max==null:r.currency==='USD'&&r.max>=5000))&&(!scope||r.scope===scope)&&(!status||status===r.status)&&(!score||r.score!==null&&(score==='Below 75'?r.score<75:r.score>=parseInt(score)))
  })
  const sorts=[byScore,(a,b)=>String(b.added).localeCompare(String(a.added)),(a,b)=>(a.max==null)-(b.max==null)||a.currency.localeCompare(b.currency)||b.max-a.max,(a,b)=>a.name.localeCompare(b.name),(a,b)=>String(b.lastChecked).localeCompare(String(a.lastChecked))]
  list.sort(sorts[flags?3:$('sort').selectedIndex])
+ return list
+}
+function drawList(){
+ paintChoices()
+ const list=directoryRows(),flags=tab==='Community Flags',change=tab==='Reward Changes',status=filters[4].value
+ target(list);refreshCriteria(flags)
  $('sort').disabled=flags;$('currency').disabled=flags
  for(const i of [0,1,2,3,5])filters[i].disabled=flags
  filters[4].disabled=tab==='Paused'
@@ -119,6 +125,7 @@ function drawList(){
  }).join('')+'</tbody></table>':'<div class="empty">'+(tab==='My Notes'&&!Object.values(notes).filter(n=>n.note).length?'Save a program to start your notebook.':'No matches. Try clearing the filters.')+' <button data-go="All Programs">All programs</button></div>'
 }
 function go(to){
+ clearCriteria()
  navigate(tabPaths[to]||'/');$('currency').value=''
  leavePage();choice=''
  clearTimeout(searchJob)
@@ -195,7 +202,7 @@ const dateText=v=>new Date(v).toLocaleString(prefs().lang==='id'?'id-ID':'en-US'
 function validateProfile(p){
  const ok=id=>visible.some(r=>r.id===id)
  const f=p?.favorite
- return p&&validExperience(p)&&validPlanner(p)&&validPrefs(p)&&(!p.work||validWork(p.work))&&p.entries&&typeof p.entries==='object'&&!Array.isArray(p.entries)&&
+ return p&&validExtensions(p)&&validExperience(p)&&validPlanner(p)&&validPrefs(p)&&(!p.work||validWork(p.work))&&p.entries&&typeof p.entries==='object'&&!Array.isArray(p.entries)&&
  Object.entries(p.entries).every(([id,n])=>ok(id)&&n&&states.includes(n.status)&&typeof n.saved==='boolean'&&typeof n.note==='string'&&n.note.length<=10000&&Number.isFinite(n.updated))&&
  Array.isArray(p.history)&&p.history.every(h=>h&&ok(h.id)&&states.includes(h.from)&&states.includes(h.to)&&Number.isFinite(h.at))&&
  (f===null||f&&Array.isArray(f.filters)&&(!f.tab||Object.hasOwn(tabs,f.tab)||f.tab==='Saved Programs')&&(!f.search||typeof f.search==='string')&&(!f.currency||typeof f.currency==='string')&&(!f.choice||['reward','new','full','paused'].includes(f.choice))&&f.filters.length===6&&f.filters.every((v,i)=>typeof v==='string'&&(i===3||[...filters[i].options].some(o=>o.value===v)))&&[...$('sort').options].some(o=>o.value===f.sort))
@@ -207,7 +214,7 @@ function clearLocalAccountState(){
 function activate(nextAccount,serverProfile,version){
  syncSuppressed=true
  resetExperience()
- resetPlanner()
+ resetPlanner();resetFiles()
  const previous={...prefs()}
  clearLocalAccountState()
  account=nextAccount||null
@@ -232,7 +239,7 @@ async function deleteProfileData(){
  if(!res.ok)throw Error()
  profileVersion=(await res.json()).version
  syncSuppressed=true;resetExperience();syncSuppressed=false
- profile=empty();notes=profile.entries
+ profile=empty();notes=profile.entries;resetFiles()
  clearLocalAccountState();render();toast('Your profile data was deleted.')
 }
 function store(){
@@ -275,13 +282,13 @@ function dashboard(page=0,stay=false){
 function drawDashboard(){
  const saved=visible.filter(r=>notes[r.id]?.saved)
  const recent=visible.filter(r=>notes[r.id]?.note).sort((a,b)=>notes[b.id].updated-notes[a.id].updated)
- const next=visible.filter(r=>r.status==='Active'&&r.score!==null&&!states.slice(3).includes(personal(r))).sort((a,b)=>Number(!!notes[b.id]?.saved)-Number(!!notes[a.id]?.saved)||byScore(a,b))[0]
+ const next=suggest(directoryRows())
  const item=(r,text,raw=false)=>'<button data-open="'+r.id+'" class="entry">'+logo(r)+'<span><b>'+companyText(r)+'</b><small '+(raw?'translate="no"':'')+'>'+escapeText(text)+'</small></span>'+icon('right')+'</button>'
  const events=profile.history.filter(h=>find(h.id)).map(h=>item(find(h.id),h.from+' → '+h.to+' · '+dateText(h.at))).join('')
  $('dashboard').innerHTML='<div class="dashhead"><div><p class="line" translate="no">'+escapeText(displayName())+'</p><h1>My Dashboard</h1></div><button data-go="All Programs">Back to tracker '+icon('arrow')+'</button></div>'+
  '<article class="summary">'+states.map(s=>'<div><strong>'+visible.filter(r=>personal(r)===s).length+'</strong>'+s+'</div>').join('')+'</article>'+
- '<div class="board"><article class="target"><h3>My next target</h3><p>Saved first, then policy score. Active programs only. Reported, paid and skipped entries stay out.</p>'+(next?item(next,personal(next)+' · '+next.score+'/100 · '+(notes[next.id]?.saved?'Saved':'Suggested')):'All caught up.')+'</article>'+
- '<article><h3>Favorite view</h3>'+(profile.favorite?'<p>'+[profile.favorite.tab,...profile.favorite.filters,profile.favorite.currency,profile.favorite.sort].filter(Boolean).map(escapeText).join(' · ')+(profile.favorite.search?' · '+literal(profile.favorite.search):'')+'</p><button id="applyDash">Apply to tracker</button>':'Choose filters in the tracker and select Save view.')+'</article>'+
+ '<div class="board"><article class="target"><h3>My next target</h3><p>Uses current directory filters. Saved programs come first.</p>'+(next?item(next,personal(next)+' · '+next.score+'/100 · '+(notes[next.id]?.saved?'Saved':'Suggested')):'All caught up.')+'</article>'+
+ '<article><h3>Favorite view</h3>'+(profile.favorite?'<p>'+[profile.favorite.tab,...profile.favorite.filters,profile.favorite.currency,...Object.values(profile.favorite.criteria||{}),profile.favorite.sort].filter(Boolean).map(escapeText).join(' · ')+(profile.favorite.search?' · '+literal(profile.favorite.search):'')+'</p><button id="applyDash">Apply to tracker</button>':'Choose filters in the tracker and select Save favorite.')+'</article>'+
  '<article><h3>Saved programs · '+saved.length+'</h3>'+(saved.map(r=>item(r,personal(r))).join('')||'Use the bookmark to save a program.')+'</article>'+
  '<article><h3>Latest notes</h3>'+(recent.slice(0,5).map(r=>item(r,notes[r.id].note,true)).join('')||'Open a program to write your first note.')+'</article>'+
  '<article><h3>Status history</h3>'+(events||'Your status changes will appear here.')+'</article>'+
@@ -318,10 +325,11 @@ function restore(){
  }catch{if(e.target.isConnected&&$('error'))$('error').textContent='Invalid file. No data changed.'}
  }
 }
-function apply(){
- const f=profile.favorite
+function apply(){loadView(profile.favorite)}
+function loadView(f){
  go(f.tab||'All Programs')
  if(f.choice)preset(f.choice)
+ setCriteria(f.criteria)
  $('search').value=f.search||''
  $('currency').value=f.currency||''
  filters.forEach((x,i)=>x.value=f.filters[i])
@@ -340,10 +348,14 @@ function accountUI(){
  $('dashboard').hidden=!dash
  $('dashboard').innerHTML=''
  if(dash){drawDashboard();arrange()}
- $('favorites').innerHTML=tab==='Community Flags'?'':'<button id="favorite">'+icon('star',15)+' Save view</button>'+(user&&profile.favorite?'<button id="apply">Load favorite</button>':'')
+ $('favorites').innerHTML=tab==='Community Flags'?'':'<button id="favorite">'+icon('star',15)+' Save favorite</button>'+(user&&profile.favorite?'<button id="apply">Load favorite</button>':'')
  if($('favorite'))$('favorite').onclick=()=>{
- const save=()=>{profile.favorite={tab,choice,search:$('search').value,currency:$('currency').value,filters:filters.map(x=>x.value),sort:$('sort').value};store()}
+ const save=()=>{profile.favorite=currentView();store()}
  if(user)save();else login(save)
+ }
+ if(user&&tab!=='Community Flags'){
+ $('favorites').insertAdjacentHTML('beforeend',btn('Saved views','viewsBtn'))
+ $('viewsBtn').onclick=manageViews
  }
  if($('apply'))$('apply').onclick=apply
 }
@@ -352,7 +364,7 @@ $('account').onclick=()=>{
  if(!user)return login()
  const items=[['clock','Sync & Recovery Center',openRecovery],['grid','My Dashboard',dashboard],['save','Saved Programs',()=>go('Saved Programs')],['book','My Notes',()=>go('My Notes')],['box','Export My Data',download],['arrow','Sign Out',signOut]]
  items.push(['eye','Watchlist',()=>dashboard(1)],['clock','Calendar',()=>dashboard(2)],['cash','Earnings',()=>dashboard(3)],['shield','Privacy Center',()=>dashboard(5)],['reset','Sign out all devices',revokeAllDevices])
- show('<div class="pick">'+avatar()+'<h2 translate="no">'+escapeText(displayName())+'</h2></div><p>Timtamz Bounty Tracker · '+providers[account.provider]+'</p>'+items.map(([i,label],n)=>'<button id="menu'+n+'">'+icon(i)+label+'</button>').join(''))
+ show('<div class="pick">'+avatar()+'<h2 translate="no">'+escapeText(displayName())+'</h2></div><p>Timtamz Bounty Tracker · '+(providers[account.provider]||'Account')+'</p>'+items.map(([i,label],n)=>'<button id="menu'+n+'">'+icon(i)+label+'</button>').join(''))
  dialog.className='menu'
  items.forEach((item,i)=>$('menu'+i).onclick=()=>{dialog.close();item[2]()})
 }

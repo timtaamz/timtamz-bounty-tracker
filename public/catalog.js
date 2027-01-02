@@ -42,6 +42,9 @@ function rowFromProgram(p, oldBySlug) {
   return {
     id: p.slug,
     name: p.company,
+    eligibility:p.eligibility||null,
+    payments:p.payment_evidence||[],
+    policy:p.policy_history||[],
     logo: LOGOS[h % LOGOS.length],
     color: COLORS[h % COLORS.length],
     safe: p.safe_harbour || 'Unknown',
@@ -228,7 +231,7 @@ function bootFailure(){
 function onStartupError(e){if(e.error)bootFailure()}
 window.addEventListener('error',onStartupError)
 bootData().then(async () => {
-  for (const src of ['app.js', 'tools.js', 'planner.js', 'sync.js', 'routes.js', 'experience.js', 'reader.js', 'preferences.js']) {
+  for (const src of ['app.js', 'tools.js', 'planner.js', 'sync.js', 'routes.js', 'experience.js', 'reader.js', 'workflow.js', 'preferences.js']) {
     const script = document.createElement('script')
     script.src = src
     script.async = false

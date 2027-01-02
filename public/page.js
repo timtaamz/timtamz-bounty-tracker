@@ -48,6 +48,7 @@ Read-only public API for Timtamz Bounty Tracker. Responses are JSON with a|API p
 timestamp,|berupa waktu,
 flags and a|berupa penanda dan
 field. Hidden/flagged programs are never included; only aggregate counts are published. No per-user data is exposed. Credit required:|berupa atribusi. Program tersembunyi dikecualikan. Hanya jumlah agregat yang tersedia. Data pribadi tidak ditampilkan. Wajib mencantumkan sumber:`.split('\n').map(line=>line.split('|')))
+for(const [k,v] of Object.entries({'Eligibility':'Syarat peserta','Policy source':'Sumber kebijakan','Payment evidence':'Bukti pembayaran','No public payment evidence recorded.':'Belum ada bukti pembayaran publik.','Observed policy changes':'Perubahan kebijakan yang teramati','Deposit · Unknown':'Deposit · Tidak diketahui','Countries · Unknown':'Negara · Tidak diketahui'}))dictionary.set(k,v)
 const langButton=document.getElementById('language'),themeButton=document.getElementById('theme')
 let id=false,dark=matchMedia('(prefers-color-scheme:dark)').matches
 try{const prefs=JSON.parse(localStorage.getItem('tt.public.appearance'));if(prefs){id=prefs.lang==='id';dark=!!prefs.dark}}catch{}
@@ -58,6 +59,9 @@ while(tree.nextNode()){
  if(n.parentElement.closest('pre,code,button,[translate=no]'))continue
  const key=n.data.trim().replace(/\s+/g,' ')
  const translated=dictionary.get(key)||
+  (key.startsWith('Countries · ')?key.replace('Countries · ','Negara · ').replace('Worldwide','Seluruh dunia').replace('Only ','Hanya ').replace('Except ','Kecuali '):null)||
+  (key.startsWith('Deposit · ')?key.replace('Not required','Tidak diperlukan').replace('Required','Diperlukan'):null)||
+  ({__proto__:null,'Policy source ↗':'Sumber kebijakan ↗','Recipient ↗':'Penerima ↗','Publisher ↗':'Penyelenggara ↗'})[key]||
   (key.startsWith('New programs, reward changes')?key.replace(/^[^(]+/,'Program baru, perubahan reward, dan program dijeda dari snapshot terbaru '):
   key.startsWith('Changes; days')?'Perubahan berdasarkan days (1–365) dan type (new, reward, paused)':
   key.includes(' · Snapshot:')?key.replace('fallback','cadangan').replace('stale','lama'):null)

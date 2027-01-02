@@ -115,9 +115,9 @@ const privateAction=fn=>()=>user?fn():login(fn)
 const runTool=i=>()=>openTool(i)
 const groups=[
  [['All Programs',runTool(0)],['Watchlist',()=>dashboard(1)],['Compare programs',()=>explain(visible.find(r=>r.score!==null))],['Reward Changes',()=>go('Reward Changes')],['Recently Added',()=>go('Recently Added')],['Paused',()=>go('Paused')],['Community Flags',()=>go('Community Flags')]],
- [['My Notes',()=>go('My Notes')],...[1,2,4,5].map(i=>[toolNames[i],runTool(i)]),['Recently viewed',privateAction(recent)]],
+ [['My Notes',()=>go('My Notes')],...[1,2,4,5].map(i=>[toolNames[i],runTool(i)]),['Saved views',privateAction(()=>manageViews())],['Recently viewed',privateAction(recent)]],
  [7,3,6].map(i=>[toolNames[i],runTool(i)]),
- deskNames.slice(0,5).map((name,i)=>[name,()=>dashboard(i)]),
+ [...deskNames.slice(0,5).map((name,i)=>[name,()=>dashboard(i)]),['Board',()=>dashboard(6)]],
  [['Sync & Recovery Center',openRecovery],['My Dashboard',()=>dashboard()],['Privacy Center',()=>dashboard(5)],['Export My Data',privateAction(download)],['Trash',privateAction(trash)],['Settings',settings],['Quick tour',tour],['Sign in',()=>$('account').click()]]
 ]
 function quickList(){
@@ -203,7 +203,7 @@ function startV2(){
  if(!matchMedia('(prefers-reduced-motion: reduce)').matches&&!extras().view.reduce){
  const begin=performance.now()
  const nums=Array.from(document.querySelectorAll('.metric b')).map(b=>[b.lastChild,Number(b.lastChild.textContent)])
- function step(t){const p=Math.min(1,(t-begin)/430);for(const [el,n] of nums)el.textContent=Math.round(n*(1-(1-p)**3));if(p<1)requestAnimationFrame(step)}
+ function step(t){const p=Math.max(0,Math.min(1,(t-begin)/430));for(const [el,n] of nums)el.textContent=Math.round(n*(1-(1-p)**3));if(p<1)requestAnimationFrame(step)}
  requestAnimationFrame(step)
  }
 }

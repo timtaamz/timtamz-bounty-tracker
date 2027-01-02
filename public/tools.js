@@ -219,6 +219,7 @@ function downloadText(filename,text){
 function builder(){
  const d=draft()
  $('surface').innerHTML=two(panel('01 / Write your report',sections.map((s,i)=>i?area('field'+i,s,d.fields[i],i===3?4:2):input('field0',s,d.fields[0])).join('')),panel('02 / Review draft',actions(btn('Example','example')+btn('Export .md','md')+btn('Format for Gmail →','forward',true))+'<div class="mail" id="review"></div>'))
+ mountEvidence()
  function preview(){$('review').classList.toggle('emptyPreview',!markdown());$('review').innerHTML=formatted(markdown()||'Your report preview will appear here.')}
  sections.forEach((s,i)=>$('field'+i).oninput=e=>{d.fields[i]=e.target.value;lastWork(7);queueWrite();preview()})
  $('example').onclick=()=>{
@@ -307,6 +308,13 @@ function toolbox(){
  calc()
 }
 function today(){const d=new Date();return new Date(+d-d.getTimezoneOffset()*60000).toISOString().slice(0,10)}
+function reportSummary(r){
+ const details=[]
+ if(r.minutes)details.push('Minutes worked · '+esc(r.minutes))
+ if(r.responseDate&&r.reply!=='Awaiting reply')details.push('First reply date · '+esc(r.responseDate))
+ if(r.followDate&&waitForReply(r))details.push('Follow-up date · '+esc(r.followDate))
+ return details.length?'<small class="wfReportSummary">'+details.join(' / ')+'</small>':''
+}
 function tracker(index=-1){
  const reports=work().reports
  const cache=extras().forms
@@ -314,17 +322,18 @@ function tracker(index=-1){
  const restored=Object.hasOwn(cache,draftKey)&&cache[draftKey].id===selected().id
  const r=(restored?cache[draftKey]:null)||reports[index]||{id:selected().id,title:draft().fields[0]||draft().mail.split('\n')[0].replace(/^#+\s*/,''),date:today(),reply:replies[0],outcome:outcomes[0],amount:'',memo:''}
  const total=sumPaid(reports)
- $('surface').innerHTML=two(panel(index<0?'Log a submitted report':'Edit report','<form id="reportForm">'+input('reportTitle','Report title',r.title)+input('sent','Date submitted',r.date,'date')+'<label>Reply status<select id="reply">'+opts(replies,r.reply)+'</select></label><label>Outcome<select id="outcome">'+opts(outcomes,r.outcome)+'</select></label>'+input('amount','Payout (USD)',r.amount,'number')+area('memo','Follow-up notes',r.memo,3)+actions('<button class="primary" type="submit">Save report</button>'+(index>=0?btn('Cancel','cancel')+btn('Delete','deleteReport'):''))+'</form>'),panel('Report log · '+reports.length,'<p>Paid total · USD '+total.toFixed(2)+'</p>'+(reports.map((x,i)=>'<button class="entry" data-edit="'+i+'">'+logo(find(x.id))+'<span><b translate="no">'+esc(x.title)+'</b><small>'+companyText(find(x.id))+' · '+x.date+' · '+x.reply+' · '+x.outcome+' · '+(x.amount?'USD '+esc(x.amount):'—')+'</small></span>'+icon('right')+'</button>').join('')||'<p>No reports logged yet. Nothing is submitted automatically.</p>')))
+ $('surface').innerHTML=two(panel(index<0?'Log a submitted report':'Edit report','<form id="reportForm">'+input('reportTitle','Report title',r.title)+input('sent','Date submitted',r.date,'date')+'<label>Reply status<select id="reply">'+opts(replies,r.reply)+'</select></label><label>Outcome<select id="outcome">'+opts(outcomes,r.outcome)+'</select></label>'+input('amount','Payout (USD)',r.amount,'number')+area('memo','Follow-up notes',r.memo,3)+actions('<button class="primary" type="submit">Save report</button>'+(index>=0?btn('Cancel','cancel')+btn('Delete','deleteReport'):''))+'</form>'),panel('Report log · '+reports.length,'<p>Paid total · USD '+total.toFixed(2)+'</p>'+(reports.map((x,i)=>'<button class="entry" data-edit="'+i+'">'+logo(find(x.id))+'<span><b translate="no">'+esc(x.title)+'</b><small>'+companyText(find(x.id))+' · '+x.date+' · '+x.reply+' · '+x.outcome+' · '+(x.amount?'USD '+esc(x.amount):'—')+'</small>'+reportSummary(x)+'</span>'+icon('right')+'</button>').join('')||'<p>No reports logged yet. Nothing is submitted automatically.</p>')))
  $('amount').parentElement.insertAdjacentHTML('afterend',input('paidDate','Payment date',r.paidDate||today(),'date'))
  $('paidDate').max=today()
  function paidInput(){ $('paidDate').disabled=$('paidDate').parentElement.hidden=$('outcome').value!=='Paid' }
  $('outcome').onchange=paidInput;paidInput()
  $('surface').insertAdjacentHTML('afterbegin','<div class="quick">'+deskBtn(2,'Calendar')+deskBtn(3,'Earnings')+deskBtn(4,'Personal statistics')+'</div>')
- $('amount').min=0;$('amount').step='0.01';$('sent').required=true;$('sent').max=today();$('reportTitle').required=true
+ $('amount').max='9000000000000';$('amount').min=0;$('amount').step='0.01';$('sent').required=true;$('sent').max=today();$('reportTitle').required=true
  const form=$('reportForm')
+ reportFields(r,index<0&&!restored)
  form.insertAdjacentHTML('beforeend','<small id="draftHint">'+(restored?'Draft restored':'Autosave on')+'</small>')
  form.oninput=form.onchange=()=>{
- cache[draftKey]={id:selected().id,title:$('reportTitle').value,date:$('sent').value,reply:$('reply').value,outcome:$('outcome').value,amount:$('amount').value,memo:$('memo').value,paidDate:$('paidDate').value}
+ cache[draftKey]={...formExtras(),id:selected().id,title:$('reportTitle').value,date:$('sent').value,reply:$('reply').value,outcome:$('outcome').value,amount:$('amount').value,memo:$('memo').value,paidDate:$('paidDate').value}
  lastWork(6,index<0?'':ensureKey(reports[index]));queueWrite()
  }
  const discard=document.createElement('button')
@@ -338,7 +347,8 @@ function tracker(index=-1){
  if($('outcome').value==='Paid'&&!($('amount').valueAsNumber>0))return toast('Enter the amount paid.')
  if($('outcome').value==='Paid'&&(!$('paidDate').value||$('paidDate').value<$('sent').value))return toast('Check payment date.')
  if(!validDay($('sent').value)||$('outcome').value==='Paid'&&!validDay($('paidDate').value))return toast('Check payment date.')
- const x={paidDate:$('outcome').value==='Paid'?$('paidDate').value:null,id:selected().id,title:$('reportTitle').value.trim(),date:$('sent').value,reply:$('reply').value,outcome:$('outcome').value,amount:$('amount').value,memo:$('memo').value}
+ if([$('responseDate'),$('followDate')].some(el=>!el.disabled&&el.value&&!validDay(el.value)))return toast('Check the reply and follow-up dates.')
+ const x={...formExtras(),paidDate:$('outcome').value==='Paid'?$('paidDate').value:null,id:selected().id,title:$('reportTitle').value.trim(),date:$('sent').value,reply:$('reply').value,outcome:$('outcome').value,amount:$('amount').value,memo:$('memo').value}
  checkpoint()
  if(index>=0)x.uid=ensureKey(reports[index])
  ensureKey(x);delete cache[draftKey];extras().last=null
@@ -351,11 +361,14 @@ function tracker(index=-1){
  const status=reports.some(t=>t.id===x.id&&t.outcome==='Paid')?'Paid':'Reported'
  update(selected(),status,notes[x.id]?.note||'',!!notes[x.id]?.saved);tracker()
  }
- document.querySelectorAll('[data-edit]').forEach(b=>b.insertAdjacentHTML('afterend','<button class="follow" data-follow="'+b.dataset.edit+'">'+icon('clock',15)+' Add reminder</button>'))
+ document.querySelectorAll('[data-edit]').forEach(b=>b.insertAdjacentHTML('afterend','<button class="follow" data-follow="'+b.dataset.edit+'">'+icon('clock',15)+' Add separate reminder</button>'))
  document.querySelectorAll('[data-edit]').forEach(b=>b.onclick=()=>{const i=Number(b.dataset.edit);work().selected=reports[i].id;$('program').value=work().selected;persist();tracker(i);window.scrollTo(0,0)})
  if(index>=0){
  form.insertAdjacentHTML('afterend',panel('Status & payment history',(reports[index].timeline||[]).map(x=>pair(new Date(x.at).toLocaleDateString(),esc([x.reply,x.outcome,x.amount?'USD '+x.amount:'',x.paidDate].filter(Boolean).join(' · ')))).join('')||'—'))
- $('cancel').onclick=()=>tracker()
+ $('cancel').onclick=()=>{
+ if(cache[draftKey]&&!confirm(translateUI('Discard draft')+'?'))return
+ delete cache[draftKey];extras().last=null;persist();tracker()
+ }
  $('deleteReport').onclick=()=>{if(confirm('Remove log entry? Personal status and history will stay unchanged.')){checkpoint();bin('report',reports[index]);delete cache[draftKey];reports.splice(index,1);persist();tracker()}}
  }
 }

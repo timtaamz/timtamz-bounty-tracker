@@ -9,6 +9,7 @@ function paintChoices(){
  $('collections').innerHTML='<div class="choiceBar">'+labels.map((label,i)=>'<button data-choice="'+ids[i]+'" aria-pressed="'+(choice===ids[i])+'">'+label+'</button>').join('')+'</div><div class="resourceBar">'+endpoints.map(([p,n])=>pageLink(p,n)).join('')+'</div>'
 }
 function preset(k){
+ clearCriteria()
  const selected=choice===k?'':k
  tab=selected==='paused'?'Paused':selected==='new'?'Recently Added':'All Programs'
  choice=selected;$('currency').value='';navigate(choice?'/#list-'+choice:'/')
@@ -80,7 +81,7 @@ function changes(){
  const kind=['','new','reward','paused'][$('eventKind').selectedIndex]
  $('events').innerHTML=changeLog.filter(x=>!kind||x.type===kind).map(x=>'<div class="changeRow"><time>'+x.date+'</time>'+pageLink('/program/'+x.slug,x.company)+badge({new:'New program',paused:'Paused',reward:'Reward updated'}[x.type],x.type==='new'?'green':'blue')+'<b>'+(x.type==='reward'?moneyFmt(x.before,x.currency)+' → '+moneyFmt(x.after,x.currency):'')+'</b></div>').join('')||'<p>No changes recorded yet.</p>'
  }
- $('eventKind').onchange=showEvents;showEvents()
+ $('eventKind').onchange=showEvents;showEvents();mountPolicyFeed()
 }
 function consolePage(mcp){
  const names=mcp?['search_programs','get_program','list_new']:['GET /api/data','GET /api/program/<slug>','GET /api/changes']

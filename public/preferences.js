@@ -141,7 +141,7 @@ Suggested|Disarankan
 All caught up.|Semua sudah ditinjau.
 Favorite view|Tampilan favorit
 Apply to tracker|Terapkan ke pelacak
-Choose filters in the tracker and select Save view.|Pilih filter di pelacak lalu pilih Simpan tampilan.
+Choose filters in the tracker and select Save favorite.|Pilih filter di pelacak lalu pilih Simpan favorit.
 Saved programs|Program tersimpan
 Use the bookmark to save a program.|Gunakan ikon penanda untuk menyimpan program.
 Latest notes|Catatan terbaru
@@ -513,6 +513,67 @@ Export your edits before restoring.|Ekspor perubahan sebelum memulihkan.
 No changes yet.|Belum ada perubahan.
 No changes recorded yet.|Belum ada perubahan tercatat.
 Copy|Salin`.split('\n'))translations.set(...item.split('|'))
+for(const row of `Eligibility & evidence|Syarat dan bukti
+Eligibility|Syarat peserta
+Payment evidence|Bukti pembayaran
+No public payment evidence recorded.|Belum ada bukti pembayaran publik.
+Published reports do not guarantee future payments. Private earnings are separate.|Laporan publik tidak menjamin pembayaran berikutnya. Penghasilan pribadi ditampilkan terpisah.
+Observed policy changes|Perubahan kebijakan yang teramati
+Dates show when the catalog first observed each change.|Tanggal menunjukkan saat katalog pertama kali mencatat perubahan.
+No previous change recorded.|Belum ada riwayat perubahan.
+Unknown requirements need confirmation. Check the official policy before participating.|Konfirmasi syarat yang belum diketahui. Baca kebijakan resmi sebelum ikut.
+Countries|Negara
+Worldwide|Seluruh dunia
+Excluded|Dikecualikan
+Allowed|Diizinkan
+Country code|Kode negara
+Policy source|Sumber kebijakan
+Policy history|Riwayat kebijakan
+Changes recorded|Ada perubahan
+Publisher|Penyelenggara
+Recipient|Penerima
+Source available|Ada sumber
+No source yet|Belum ada sumber
+Clear extra filters|Hapus filter tambahan
+Country filter includes explicit matches only. Check all requirements with the publisher.|Filter negara hanya menampilkan kecocokan yang dinyatakan jelas. Cek syarat lengkap dengan penyelenggara.
+Enter two letters, for example ID.|Masukkan dua huruf, misalnya ID.
+Matches current view|Sesuai filter aktif
+Saved match|Cocok dan tersimpan
+Saved first, then directory order. Score measures policy information only.|Program tersimpan diutamakan, lalu urutan daftar. Skor hanya menilai informasi kebijakan.
+No eligible active program matches this view.|Tidak ada rekomendasi program aktif untuk filter ini.
+Try changing a filter. No other program was substituted.|Coba ubah filter untuk mendapatkan hasil.
+Paused, anonymous, unranked, reported, paid and skipped programs are excluded.|Program dijeda, anonim, tanpa skor, dilaporkan, dibayar, atau dilewati tidak disarankan.
+Uses current directory filters. Saved programs come first.|Mengikuti filter direktori. Program tersimpan diutamakan.
+Check the reply and follow-up dates.|Periksa tanggal balasan dan tindak lanjut.
+Add separate reminder|Tambah pengingat terpisah
+Saved views|Filter tersimpan
+Save current directory filters|Simpan filter direktori saat ini
+Name this view|Nama filter
+Up to 20 named views per account.|Maksimal 20 filter bernama per akun.
+Enter a unique name.|Masukkan nama yang belum digunakan.
+Delete a view first.|Hapus salah satu filter dahulu.
+Board|Papan
+Add to board|Tambah ke papan
+Save a program or write a note to add a card. Drag a card or use its status menu. Personal status does not change payments.|Simpan program atau tulis catatan untuk menambah kartu. Geser kartu atau pilih statusnya. Status pribadi tidak mengubah data pembayaran.
+Field|Kolom
+Any|Semua
+First reply date|Tanggal balasan pertama
+Minutes worked|Durasi kerja dalam menit
+Follow-up date|Tanggal tindak lanjut
+In-app reminder while awaiting reply. Leave blank to disable.|Pengingat di aplikasi saat menunggu balasan. Kosongkan untuk menonaktifkan.
+Snooze 7 days|Tunda 7 hari
+Stop reminder|Hentikan pengingat
+Time & response|Waktu dan respons
+Average first reply|Rata-rata balasan pertama
+Reports with reply date|Laporan dengan tanggal balasan
+Reports with time|Laporan dengan durasi
+Paid per hour|Bayaran per jam
+Hourly rate counts all timed reports and payments on those reports only.|Perhitungan per jam hanya menggunakan laporan dengan durasi dan pembayaran terkait.
+Evidence organizer|Pengelola bukti
+Local files for this program only. Closing or refreshing this tab clears them. Files are excluded from sync, email and PDF.|Berkas lokal khusus program ini hilang saat tab ditutup atau dimuat ulang. Berkas tidak disinkronkan atau disertakan dalam email dan PDF.
+Add files|Tambah berkas
+Print / Save PDF|Cetak / Simpan PDF
+Demo profile resets when the local server stops. Use fictional data only.|Profil demo dihapus saat server lokal berhenti. Gunakan data fiktif saja.`.split('\n'))translations.set(...row.split('|'))
 const pattern=new RegExp('(?<![a-zA-Z0-9])(?:'+Array.from(translations.keys()).sort((a,b)=>b.length-a.length).map(s=>s.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')).join('|')+')(?![a-zA-Z0-9])','g')
 function translateUI(s){return prefs().lang==='id'?s.replace(pattern,m=>translations.get(m)):s}
 const original=new WeakMap()
@@ -637,6 +698,7 @@ async function startNotebook(){
   main.tabIndex=-1;main.focus();main.scrollIntoView()
  }
  render();startV2();bootReader();character()
+ if(dataState.demo)$('vbar').insertAdjacentHTML('afterend','<p class="wfHint">Demo profile resets when the local server stops. Use fictional data only.</p>')
  $('retryData').onclick=()=>location.reload()
  addEventListener('online',paintData);addEventListener('offline',paintData)
  paintData()

@@ -68,7 +68,7 @@ test('catalog integration with synthetic source',async t=>{
   assert.doesNotMatch(value,/PRIVATE_DATA|hidden@example|profile"/)
   _resetCacheForTests();process.env.BOUNTY_DATA_DIR=dir+'/missing'
   const copy=await getData({snapshots})
-  assert.equal(copy.stale,true);assert.deepEqual(copy.programs,live.programs)
+  assert.equal(copy.stale,true);assert.deepEqual(copy.programs,live.programs.map(p=>({...p,policy_history:[] })))
  })
 })
 test('malformed Redis response never becomes an empty profile',async()=>{
