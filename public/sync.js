@@ -1,4 +1,5 @@
 // One outstanding write per profile. Acknowledgements only cover the sent revision.
+let loginProviders=null
 let generation=0,revision=0,confirmed=0,flight=null,lastSync=null,blocked=false,expired=false,leaving=false
 const pending=()=>revision!==confirmed||!!writeJob||!!flight
 const bytes=()=>new Blob([JSON.stringify(profile)]).size
@@ -70,7 +71,7 @@ async function loadAccount(){
  const status=await request('/api/auth/me')
  if(!status.ok)throw Error()
  const me=await status.json()
- if(!me.user)return
+ if(!me.user){loginProviders=Array.isArray(me.providers)?me.providers:null;return}
  if(!me.binding||!me.user.provider||!me.user.id)throw Error()
  sessionBinding=me.binding;sessionExpiresAt=me.expiresAt
  try{
@@ -91,6 +92,7 @@ async function retryEdits(all,logout){
   if(me.binding!==sessionBinding||!me.user||me.user.provider+':'+me.user.id!==user)return toast('Session expired. Export your changes.')
   expired=false
  }
+ if(syncPaused&&!pending()){location.reload();return}
  if(syncPaused){
   const res=await request('/api/profile',{headers:privateHeaders()})
   if(!res.ok)return toast('Not saved')
@@ -116,7 +118,7 @@ function recover(all=false,logout=false){
  '<h3>Active sessions</h3><div id="deviceList">…</div>')
  $('syncRetry').onclick=()=>retryEdits(all,logout).catch(()=>toast('Not saved'))
  $('syncExport').onclick=download
- $('syncRestore').onclick=()=>{if(pending())return toast('Export your edits before restoring.');restore()}
+ $('syncRestore').onclick=()=>{if(pending()||expired||syncPaused)return toast('Export your edits before restoring.');restore()}
  $('allOut').onclick=revokeAllDevices
  if($('syncOut'))$('syncOut').onclick=()=>signOut()
  if($('forceOut'))$('forceOut').onclick=()=>{if(confirm(warning))signOut(all,true)}
@@ -164,7 +166,11 @@ function checkExpiry(){
  }
 }
 setInterval(checkExpiry,30000)
-addEventListener('pageshow',e=>{if(e.persisted)location.reload()})
+addEventListener('pageshow',e=>{
+ if(!e.persisted)return
+ if(user&&pending()){recover();return}
+ location.reload()
+})
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkExpiry()})
 addEventListener('beforeunload',e=>{if(user&&pending()){e.preventDefault();e.returnValue=''}})
 
