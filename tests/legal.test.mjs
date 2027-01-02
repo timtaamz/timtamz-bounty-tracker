@@ -30,7 +30,7 @@ test('privacy and terms pages serve branded EN and ID legal copy', async () => {
   assert.match(privacy.headers.get('content-type'), /text\/html/);
   assert.match(privacy.body, /<html lang="en">/);
   assert.match(privacy.body, /Privacy Policy · Timtamz Bounty Tracker/);
-  assert.match(privacy.body, /src="\/favicon\.svg\?v=sage2" alt="Timtamz"/);
+  assert.match(privacy.body, /src="\/portrait\.svg\?v=black1" alt="Timtamz"/);
   assert.match(privacy.body, /<h1>Privacy Policy · Timtamz Bounty Tracker<\/h1>/);
   assert.match(privacy.body, /public profile only/);
   assert.match(privacy.body, /Vercel KV \(Upstash Redis\)/);
