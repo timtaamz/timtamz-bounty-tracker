@@ -14,11 +14,11 @@ const deskBtn=(i,s=deskNames[i])=>'<button data-desk="'+i+'">'+s+'</button>'
 const money=n=>planner().mask?'••••':new Intl.NumberFormat('en-US',{style:'currency',currency:'USD'}).format(n)
 const reviewDate=r=>r.lastChecked||''
 const age=r=>checkedAgeDays(reviewDate(r))??0
-const freshness=r=>!reviewDate(r)?badge('Unknown','gray'):badge(checkedAgeLabel(reviewDate(r)),age(r)>7?'':'green')
+const freshness=r=>checkedAgeDays(reviewDate(r))===null?badge('Unknown','gray'):badge(checkedAgeLabel(reviewDate(r)),age(r)>7?'':'green')
 function watchLabel(r){return user&&planner().watch.includes(r.id)?'Unwatch':'Watch changes'}
 function programExtras(r){
  const host=$('inside').querySelector('.actions')
- host.insertAdjacentHTML('afterend','<div class="quick">'+btn(watchLabel(r),'watchOne')+btn('Add reminder','remindOne')+'</div><div class="fresh"><b>Data freshness</b>'+freshness(r)+'</div><details class="timeline"><summary>Reward history · Program changelog</summary>'+programHistory(r)+'</details>'+panel('Program data quality',pair('KYC',r.kyc==='Unknown'?'Unknown · Not verified':r.kyc)+pair('Contact',r.contact?'Published':'Contact unavailable · Not verified')+pair('Last checked',esc((r.lastChecked||'—')+' · '+checkedAgeLabel(r.lastChecked)))+pair('Scope',esc(r.scopeDetail||r.scope))+pair('Reward',r.max?moneyFmt(r.max,r.currency):'Undisclosed · Not verified')))
+ host.insertAdjacentHTML('afterend','<div class="quick">'+btn(watchLabel(r),'watchOne')+btn('Add reminder','remindOne')+'</div><div class="fresh"><b>Data freshness</b>'+freshness(r)+'</div><details class="timeline"><summary>Reward history · Program changelog</summary>'+programHistory(r)+'</details>'+panel('Program data quality',pair('KYC',r.kyc==='Unknown'?'Unknown · Not verified':esc(r.kyc))+pair('Contact',r.contact?'Published':'Contact unavailable · Not verified')+pair('Last checked',esc((r.lastChecked||'—')+' · '+checkedAgeLabel(r.lastChecked)))+pair('Scope',esc(r.scopeDetail||r.scope))+pair('Reward',r.max?moneyFmt(r.max,r.currency):'Undisclosed · Not verified')))
  $('watchOne').onclick=()=>{
  const toggle=()=>{const a=planner().watch,i=a.indexOf(r.id);if(i<0)a.push(r.id);else a.splice(i,1);persist();if(dash)render()}
  if(!user){dialog.close();login(()=>{toggle();detail(r)});return}
@@ -30,9 +30,9 @@ function programHistory(r){
  const max=Math.max(r.old||0,r.max,1)
  const bar=(label,n)=>'<div class="rewardRow"><div>'+label+'</div><div class="track"><i style="width:'+100*n/max+'%"></i></div><b>'+moneyFmt(n,r.currency)+'</b></div>'
  const events=changeLog.filter(c=>c.slug===r.id)
- return '<p class="muted">Reward history · '+r.currency+'</p>'+(r.old?bar('Previous',r.old):'<p>No earlier reward recorded.</p>')+(r.max?bar('Current',r.max):'<p>Undisclosed</p>')+
- (r.old?pair('Change',(r.max>r.old?'+':'−')+moneyFmt(Math.abs(r.max-r.old),r.currency)):'')+
- '<div class="eventLog">'+(r.added?pair(r.added,'Added'):'')+events.map(c=>pair(c.date,c.type==='reward'?esc(moneyFmt(c.before,c.currency)+' → '+moneyFmt(c.after,c.currency)):{new:'Added',paused:'Paused'}[c.type])).join('')+(reviewDate(r)?pair(reviewDate(r),'Policy reviewed'):'')+pair(sourceInfo.at?String(sourceInfo.at).slice(0,10):'',r.status)+'</div>'
+ return '<p class="muted">Reward history · '+r.currency+'</p>'+(r.old!=null?bar('Previous',r.old):'<p>No earlier reward recorded.</p>')+(r.max?bar('Current',r.max):'<p>Undisclosed</p>')+
+ (r.old!=null?pair('Change',(r.max>r.old?'+':'−')+moneyFmt(Math.abs(r.max-r.old),r.currency)):'')+
+ '<div class="eventLog">'+(r.added?pair(esc(r.added),'Added'):'')+events.map(c=>pair(c.date,c.type==='reward'?esc(moneyFmt(c.before,c.currency)+' → '+moneyFmt(c.after,c.currency)):{new:'Added',paused:'Paused'}[c.type])).join('')+(reviewDate(r)?pair(esc(reviewDate(r)),'Policy reviewed'):'')+pair(sourceInfo.at?esc(String(sourceInfo.at).slice(0,10)):'',r.status)+'</div>'
 }
 function mountPlanner(){
  const d=$('dashboard')
@@ -51,7 +51,7 @@ function watchPage(){
  const w=planner().watch
  $('planner').innerHTML='<article><h3>Watchlist · '+w.length+'</h3><p class="muted">Watch a program in its details or add it here.</p><div class="quick"><select id="watchPick" aria-label="Program">'+programs(w[0])+'</select>'+btn('Watch changes','watchAdd',true)+'</div></article><div class="notecards">'+w.map(id=>{
  const r=find(id)
- return panel(r.name,'<div class="fresh">'+badge(r.status,'blue')+freshness(r)+'</div>'+programHistory(r)+actions('<button data-open="'+id+'">View program</button><button data-unwatch="'+id+'">Unwatch</button>'))
+ return panel(companyText(r),'<div class="fresh">'+badge(r.status,'blue')+freshness(r)+'</div>'+programHistory(r)+actions('<button data-open="'+id+'">View program</button><button data-unwatch="'+id+'">Unwatch</button>'))
  }).join('')+'</div>'
  $('watchAdd').onclick=()=>{const id=$('watchPick').value;if(!w.includes(id))w.push(id);persist();watchPage()}
  document.querySelectorAll('[data-unwatch]').forEach(el=>el.onclick=()=>{w.splice(w.indexOf(el.dataset.unwatch),1);persist();watchPage()})
@@ -78,13 +78,13 @@ function calendar(){
  return '<button data-day="'+date+'" aria-label="'+date+'" aria-pressed="'+(date===focusDate)+'" class="'+(date===today()?'today':'')+'">'+(i+1)+'<span>'+(q.tasks.some(t=>t.date===date&&!t.done)?'●':'')+(events.some(t=>t.date===date)?'◆':'')+'</span></button>'
  }).join('')
  const tasks=q.tasks.map((t,i)=>({...t,i})).sort((a,b)=>a.date.localeCompare(b.date))
- const line=t=>'<div class="task"><b translate="no">'+esc(t.text)+'</b><p>'+find(t.id).name+' · '+t.date+' · '+(t.done?'Completed':t.date<today()?'Overdue':t.date===today()?'Today':'Upcoming')+'</p><div class="quick"><button data-done="'+t.i+'">'+(t.done?'Reopen':'Complete')+'</button><button data-edit-task="'+t.i+'">Edit</button><button data-drop="'+t.i+'">Delete</button></div></div>'
- const dayEvents=events.filter(x=>x.date===focusDate).map(x=>'<p>'+find(x.r.id).name+' · '+x.label+' · <span translate="no">'+esc(x.r.title)+'</span></p>').join('')
+ const line=t=>'<div class="task"><b translate="no">'+esc(t.text)+'</b><p>'+companyText(find(t.id))+' · '+t.date+' · '+(t.done?'Completed':t.date<today()?'Overdue':t.date===today()?'Today':'Upcoming')+'</p><div class="quick"><button data-done="'+t.i+'">'+(t.done?'Reopen':'Complete')+'</button><button data-edit-task="'+t.i+'">Edit</button><button data-drop="'+t.i+'">Delete</button></div></div>'
+ const dayEvents=events.filter(x=>x.date===focusDate).map(x=>'<p>'+companyText(find(x.r.id))+' · '+x.label+' · <span translate="no">'+esc(x.r.title)+'</span></p>').join('')
  const dayTasks=tasks.filter(t=>t.date===focusDate).map(line).join('')
  $('planner').innerHTML='<div class="notecards">'+panel('Calendar','<div class="quick">'+btn('←','prev')+'<input type="month" aria-label="Month" id="month" value="'+month+'">'+btn('→','next')+btn('Today','today')+'</div><div class="monthGrid">'+['Mon','Tue','Wed','Thu','Fri','Sat','Sun'].map(x=>'<b>'+x+'</b>').join('')+'<i style="display:contents">'+'</i>'+'<span></span>'.repeat(offset)+cells+'</div><p class="muted">● Reminder · ◆ Report activity</p>'+actions(btn('Add reminder','addTask',true)+jump(6,'Report tracker')))+panel(focusDate,dayEvents+dayTasks||'<p>No activity on this day.</p>')+'</div>'+panel('All reminders · '+tasks.length,'<p class="muted">Due reminders appear in the bell while this page is open. No background delivery.</p>'+ (tasks.map(line).join('')||'<p>No reminders yet.</p>'))
  function move(v){if(validDay(v)){focusDate=v;calendar()}}
- $('prev').onclick=()=>{start.setMonth(start.getMonth()-1);move(start.toISOString().slice(0,10))}
- $('next').onclick=()=>{start.setMonth(start.getMonth()+1);move(start.toISOString().slice(0,10))}
+ $('prev').onclick=()=>{start.setMonth(start.getMonth()-1);move(String(start.getFullYear()).padStart(4,'0')+'-'+String(start.getMonth()+1).padStart(2,'0')+'-01')}
+ $('next').onclick=()=>{start.setMonth(start.getMonth()+1);move(String(start.getFullYear()).padStart(4,'0')+'-'+String(start.getMonth()+1).padStart(2,'0')+'-01')}
  $('month').onchange=e=>move(e.target.value+'-01')
  $('today').onclick=()=>move(today())
  $('addTask').onclick=()=>reminder(selected().id,'',-1,focusDate)
@@ -98,7 +98,7 @@ function earnings(){
  const values=Array.from({length:12},(_,i)=>sumPaid(list.filter(x=>Number(paidOn(x).slice(5,7))===i+1)))
  const max=Math.max(1,...values)
  const chart=values.map((n,i)=>'<div class="rewardRow"><b>'+String(i+1).padStart(2,'0')+'</b><div class="track"><i style="width:'+100*n/max+'%"></i></div><b>'+money(n)+'</b></div>').join('')
- $('planner').innerHTML='<div class="quick"><select aria-label="Year" id="year">'+opts(years,year)+'</select>'+jump(6,'Report tracker')+'</div><div class="tiles">'+tile('Annual total',money(sumPaid(list)),3)+tile('Paid reports',list.length,3)+tile('All years',money(sumPaid(reports)),3)+'</div><div class="notecards">'+panel('Monthly payouts · USD',chart)+panel('Payment history',list.sort((a,b)=>paidOn(b).localeCompare(paidOn(a))).map(r=>pair(find(r.id).name+' · '+paidOn(r),money(Number(r.amount)))).join('')||'<p>Mark a report Paid to see payouts here.</p>')+'</div>'
+ $('planner').innerHTML='<div class="quick"><select aria-label="Year" id="year">'+opts(years,year)+'</select>'+jump(6,'Report tracker')+'</div><div class="tiles">'+tile('Annual total',money(sumPaid(list)),3)+tile('Paid reports',list.length,3)+tile('All years',money(sumPaid(reports)),3)+'</div><div class="notecards">'+panel('Monthly payouts · USD',chart)+panel('Payment history',list.sort((a,b)=>paidOn(b).localeCompare(paidOn(a))).map(r=>pair(companyText(find(r.id))+' · '+paidOn(r),money(Number(r.amount)))).join('')||'<p>Mark a report Paid to see payouts here.</p>')+'</div>'
  $('year').onchange=e=>{year=Number(e.target.value);earnings()}
 }
 function statistics(){

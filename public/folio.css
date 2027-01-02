@@ -214,3 +214,70 @@ html:not(.paused) :is(.library nav a,[data-tool],.project,.post,.network-card,.f
 .readTile b{font-size:19px}
 #inside .pair a,#inside .pair b,#workspace .pair b{overflow-wrap:anywhere;min-width:0}
 @media(max-width:700px){#vbar .network{display:none}#vbar .sync{font-size:11px}#vbar{row-gap:5px}#vbar button{font-size:11px}#inside select{max-width:100%}}
+
+/* Tracker readability and recovery */
+html.dark,html.dark [data-book=bounty]{--blue:#c5dfc8;--muted:#ded5c4}
+[data-book=bounty] .skipLink{position:fixed;z-index:100;top:8px;left:8px;transform:translateY(-160%);padding:12px;background:var(--paper);color:var(--ink);border:2px solid;border-radius:8px}
+[data-book=bounty] .skipLink:focus{transform:none}
+[data-book=bounty] #freshnessSummary:not(:empty){display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:14px 0 0;padding:12px 0 0;border-top:1px dashed var(--line);font:500 13px/1.4 var(--copy);color:var(--muted)}
+#freshnessSummary span{display:grid;align-content:start;gap:4px;overflow-wrap:anywhere}
+#freshnessSummary b{font:600 18px/1.1 var(--headline);color:var(--ink);font-variant-numeric:tabular-nums}
+[data-book=bounty] #boot a,[data-book=bounty] #retryData{color:var(--ink);border:1px solid var(--ink);background:var(--paper);padding:10px 16px;border-radius:9px;font-weight:600}
+[data-book=bounty].unavailable :is(#dock,#vbar,#switcher,#toolsNav,.target,.sections,.tools,#collections,#choiceNote,#more,.hint,#count,header nav){display:none!important}
+[data-book=bounty].unavailable #directory{display:flex;flex-direction:column;align-items:flex-start;gap:12px;padding:20px;border:1px dashed var(--muted);border-radius:12px;background:var(--paper)}
+.unavailable #retryData{order:3}
+.unavailable #list{width:100%;margin:0}
+[data-book=bounty] :is(button,a):focus-visible{outline:3px solid var(--blue);outline-offset:3px}
+@media(max-width:700px){
+ [data-book=bounty] #freshnessSummary:not(:empty){font-size:12px;gap:8px}
+ [data-book=bounty] .controls button{min-height:36px;min-width:32px}
+ [data-book=bounty] .utilities button{min-height:32px;min-width:32px}
+ [data-book=bounty] #vbar{padding-right:116px}
+ [data-book=bounty] :is(input:not([type=checkbox],[type=radio]),textarea){font-size:16px}
+}
+@media(prefers-reduced-motion:reduce){
+ [data-book=bounty] *,[data-book=bounty] *::before,[data-book=bounty] *::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}
+}
+[data-book=bounty] header .controls{flex-shrink:0;white-space:nowrap;overflow-wrap:normal}
+[data-book=bounty] header .controls #account.logged b{max-width:14ch;overflow:hidden;text-overflow:ellipsis}
+@media(max-width:520px){
+ [data-book=bounty] header{gap:6px;padding-inline:10px}
+ [data-book=bounty] header .brand{font-size:22px;gap:4px}
+ [data-book=bounty] header .brand img{width:32px;height:32px}
+ [data-book=bounty] header .controls #account.logged b{display:none}
+}
+@media(max-width:370px){
+ [data-book=bounty] header{padding-inline:6px;gap:3px}
+ [data-book=bounty] header .brand{font-size:19px;gap:2px}
+ [data-book=bounty] header .brand img{width:26px;height:26px}
+ [data-book=bounty] header .controls{gap:1px;padding:2px}
+ [data-book=bounty] header #account.paper{font-size:17px;padding:3px 6px}
+ [data-book=bounty] #account.paper svg{display:none}
+ [data-book=bounty] header #language{font-size:12px;padding-inline:3px}
+}
+@media(max-width:305px){[data-book=bounty] header .brand{font-size:0}}
+
+#emailMatch:not(:empty){border:1px dashed var(--muted);border-radius:12px;padding:14px;margin-bottom:14px;background:var(--paper);color:var(--ink);overflow-wrap:anywhere}
+#emailMatch p{margin:8px 0 0;line-height:1.6}
+#emailMatch button{margin:4px 0;padding:7px 10px}
+
+/* Reflow based on available space, including at high zoom. */
+[data-book=bounty] header{container-type:inline-size}
+@container (max-width:360px){
+ [data-book=bounty] header .brand{font-size:18px;gap:2px}
+ [data-book=bounty] header .brand img{width:26px;height:26px}
+ [data-book=bounty] header .controls{gap:1px;padding:2px}
+ [data-book=bounty] header #account.logged b,[data-book=bounty] header #account.paper svg{display:none}
+ [data-book=bounty] header #account.paper{font-size:16px;padding:3px 6px}
+ [data-book=bounty] header #language{padding-inline:3px}
+}
+@container (max-width:290px){
+ [data-book=bounty] header .brand{font-size:0}
+}
+[data-book=bounty] [hidden]{display:none!important}
+[data-book=bounty] #contactHint:empty{display:none}
+[data-book=bounty] #contactHint{border-inline-start:3px solid var(--amber);padding-inline-start:10px}
+[data-book=bounty] #workspace button:disabled{opacity:.6;cursor:not-allowed}
+[data-book=bounty] :is(#workspace,#dashboard,#list,#modal,#target) :is(h2,h3,b,.entry,button){overflow-wrap:anywhere}
+[data-book=bounty] #manualCopy{width:100%;min-height:110px}
+[data-book=bounty] .mail pre{color:#202124}

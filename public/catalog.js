@@ -9,11 +9,19 @@
 //
 // Offline reads use the last public response only. Account documents never enter this cache.
 
+const escapeText=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;')
+const esc=v=>escapeText(v??'').replaceAll('"','&quot;').replaceAll("'","&#39;")
+const literal=value=>value?'<span translate="no">'+esc(value)+'</span>':''
+const companyText=r=>'<span translate="no">'+esc(r.name)+'</span>'
+function webLink(value){
+  if(!/^https?:\/\//i.test(value)||/[\s\\]/.test(value))return null
+  try{const url=new URL(value);return !url.username&&!url.password?url:null}catch{return null}
+}
 const hubBase = location.origin
 const attribution = 'Timtamz Bounty Tracker · https://timtamz-bounty-tracker.vercel.app'
-const usd = n => n ? '$' + Number(n).toLocaleString('en-US') : 'Undisclosed'
+const usd = n => n!=null ? '$' + Number(n).toLocaleString('en-US') : 'Undisclosed'
 const moneyFmt = (n, currency) => {
-  if (!n) return 'Undisclosed'
+  if (n==null) return 'Undisclosed'
   if (!currency || currency === 'USD') return usd(n)
   return currency + ' ' + Number(n).toLocaleString('en-US')
 }
@@ -43,14 +51,14 @@ function rowFromProgram(p, oldBySlug) {
     scope: p.scope || 'Unknown',scopeDetail:p.scope_detail||'',
     added: p.added || '',
     lastChecked: p.last_checked || '',
-    old: oldBySlug.get(p.slug) ?? null,
+    old: oldBySlug.get(p.slug)?.currency===(p.currency||'USD') && p.max_reward!=null ? oldBySlug.get(p.slug).before : null,
     status: p.status || 'Active',
     hidden: false,
     score: p.score ?? null,
     tiers,
     rewards: p.rewards || [],
     reasons: p.score_reasons || [],
-    url: p.official_url || '',
+    url: webLink(p.official_url)?.href || '',
     contact: p.contact || '',
   }
 }
@@ -63,7 +71,7 @@ function anonymousFlagRows(flags) {
         ...Array.from({ length: flags?.hidden_paused || 0 }, () => ({ status: 'Paused' })),
       ]
   return list.map((f, i) => ({
-    id: 'hidden-' + (i + 1),
+    id: 'flag:' + (i + 1),
     name: 'Hidden program',
     logo: 'flag',
     color: '#cb5444',
@@ -91,7 +99,7 @@ function applyPayload(payload) {
   changeLog = Array.isArray(payload?.changes) ? payload.changes : []
   const oldBySlug = new Map()
   for (const c of changeLog) {
-    if (c.type === 'reward' && c.before && !oldBySlug.has(c.slug)) oldBySlug.set(c.slug, c.before)
+    if (c.type === 'reward' && c.before!=null && !oldBySlug.has(c.slug)) oldBySlug.set(c.slug, c)
   }
   rows = [...programs.map(p => rowFromProgram(p, oldBySlug)), ...anonymousFlagRows(payload?.flags)]
   catalog = programs.map(p => ({ ...p, url: hubBase + '/program/' + p.slug }))
@@ -109,6 +117,7 @@ function applyPayload(payload) {
     total: s.total ?? programs.length + (payload?.flags?.total || 0),
   }
   dataState = {
+    demo: !!payload?.demo,
     fallback: !!payload?.fallback,
     stale: !!payload?.stale,
     snapshot: payload?.snapshot || null,
@@ -118,13 +127,17 @@ function applyPayload(payload) {
 function newEnough(dateStr, days) {
   if (!dateStr) return false
   const ref = sourceInfo.at ? Date.parse(sourceInfo.at) : Date.now()
-  const age = ref - Date.parse(dateStr + 'T12:00:00Z')
-  return age >= -86400000 && age <= days * 86400000
+  const age = Math.floor(ref/86400000)-Date.parse(dateStr+'T00:00:00Z')/86400000
+  return age >= 0 && age < days
 }
 
 function checkedAgeDays(dateStr, now = Date.now()) {
-  const time = Date.parse((dateStr || '') + 'T12:00:00Z')
-  return Number.isFinite(time) ? Math.max(0, Math.floor((now - time) / 86400000)) : null
+  // Snapshot dates are calendar days. Compare like dates in Jakarta, including at midnight.
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(dateStr))return null
+  const time=Date.parse(dateStr+'T00:00:00Z')
+  if(!Number.isFinite(time)||new Date(time).toISOString().slice(0,10)!==dateStr)return null
+  const age=Math.floor((now+7*3600000-time)/86400000)
+  return age<0?null:age
 }
 function checkedAgeLabel(dateStr) {
   const age = checkedAgeDays(dateStr)
@@ -153,8 +166,26 @@ function rss(lang = 'en') {
 }
 
 function validPublic(body,data){
- return Array.isArray(data)&&data.length&&data.every(p=>!p.hidden&&p.slug&&p.company&&['Active','Paused'].includes(p.status))&&
-  Number.isFinite(Date.parse(body.snapshot))&&Array.isArray(body.changes)&&body.stats?.total===data.length+body.flags?.total
+  const flags=body?.flags,stats=body?.stats
+ const integer=n=>Number.isSafeInteger(n)&&n>=0
+ const validAmount=n=>n==null||Number.isFinite(n)&&n>=0
+ if(!flags||!stats||!integer(flags.total)||flags.total>100000||
+   !integer(flags.hidden_active)||!integer(flags.hidden_paused)||flags.total!==flags.hidden_active+flags.hidden_paused||
+   (flags.anonymous!=null&&(!Array.isArray(flags.anonymous)||flags.anonymous.length!==flags.total||
+    !flags.anonymous.every(f=>['Active','Paused'].includes(f?.status))))||
+   !['active','paused','visible_active','full_safe_harbour','with_reward_table'].every(k=>stats[k]==null||integer(stats[k])))return false
+ if(!Array.isArray(data))return false
+ const ids=new Set(data.map(p=>p?.slug))
+ return data.length&&data.every(p=>p&&!p.hidden&&typeof p.slug==='string'&&/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(p.slug)&&
+  typeof p.company==='string'&&p.company.trim()&&validAmount(p.max_reward)&&
+  ['scope_detail','safe_harbour','kyc','added','last_checked','official_url'].every(k=>p[k]==null||typeof p[k]==='string')&&(!p.scope||typeof p.scope==='string')&&
+  (!p.contact||typeof p.contact==='string')&&(!p.currency||/^[A-Za-z0-9 ._-]{1,20}$/.test(p.currency))&&
+  (p.score==null||Number.isFinite(p.score)&&p.score>=0&&p.score<=100)&&
+  (p.rewards==null||Array.isArray(p.rewards)&&p.rewards.every(t=>t&&typeof t.label==='string'&&validAmount(t.max)))&&
+  (p.score_reasons==null||Array.isArray(p.score_reasons)&&p.score_reasons.every(t=>Array.isArray(t)&&t.length>=3))&&['Active','Paused'].includes(p.status))&&
+  ids.size===data.length&&Number.isInteger(body.flags?.total)&&body.flags.total>=0&&
+  typeof body.snapshot==='string'&&Number.isFinite(Date.parse(body.snapshot))&&Array.isArray(body.changes)&&body.changes.every(c=>c&&ids.has(c.slug)&&['new','paused','reward'].includes(c.type)&&validAmount(c.before)&&validAmount(c.after)&&
+   /^[a-z0-9-]+$/.test(c.slug)&&/^\d{4}-\d{2}-\d{2}$/.test(c.date)&&(!c.currency||/^[A-Za-z0-9 ._-]{1,20}$/.test(c.currency)))&&body.stats?.total===data.length+body.flags?.total
 }
 async function bootData(){
  try{
@@ -163,7 +194,8 @@ async function bootData(){
   const body=await res.json()
   const data=body.data||body.programs
   if(!validPublic(body,data))throw Error()
-  if(!body.fallback&&!body.stale){
+  body.demo=res.headers.get('X-Timtamz-Demo')==='1'
+  if(!body.demo&&!body.fallback&&!body.stale){
    // Cache only the response of the public, compact catalog. No authenticated URLs.
    try{
     const store=await caches.open('tt-public-catalog-v1')
@@ -182,11 +214,28 @@ async function bootData(){
  }
 }
 
-bootData().then(() => {
+const retryBoot=document.getElementById('reloadBook')
+retryBoot.href=location.href
+retryBoot.onclick=e=>{e.preventDefault();location.reload()}
+function bootFailure(){
+ const box=document.getElementById('boot')
+ if(!box)return
+ const id=document.documentElement.lang==='id'||navigator.language.startsWith('id')
+ retryBoot.textContent=id?'Coba lagi':'Retry'
+ box.replaceChildren(document.createTextNode(id?'Halaman gagal dimuat.':'The notebook could not load.'),retryBoot)
+ box.setAttribute('role','alert')
+}
+function onStartupError(e){if(e.error)bootFailure()}
+window.addEventListener('error',onStartupError)
+bootData().then(async () => {
   for (const src of ['app.js', 'tools.js', 'planner.js', 'sync.js', 'routes.js', 'experience.js', 'reader.js', 'preferences.js']) {
     const script = document.createElement('script')
     script.src = src
     script.async = false
-    document.body.appendChild(script)
+    await new Promise((resolve,reject)=>{
+      script.onload=resolve
+      script.onerror=reject
+      document.body.appendChild(script)
+    })
   }
-})
+}).catch(bootFailure)

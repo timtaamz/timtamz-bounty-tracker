@@ -10,14 +10,24 @@ function navigate(path){
 }
 function rememberRoute(){
  const path=location.pathname+location.hash
- try{if(validPaths.has(path))sessionStorage.setItem('timtamz.return',path)}catch{}
+ try{
+  if(validPaths.has(path))sessionStorage.setItem('timtamz.return',path)
+  // Keep only the public program identifier across the sign-in redirect.
+  if([1,3,6,7].includes(tool)&&selected().id)sessionStorage.setItem('tt.returnProgram',selected().id)
+  else sessionStorage.removeItem('tt.returnProgram')
+ }catch{}
 }
 function bootRoutes(){
  if(new URLSearchParams(location.search).get('auth')==='failed')toast('Sign-in failed. Please try again.')
  try{
   const next=sessionStorage.getItem('timtamz.return')
   sessionStorage.removeItem('timtamz.return')
-  if(new URLSearchParams(location.search).get('auth')==='ok')history.replaceState(null,'',validPaths.has(next)?next:'/')
+  const id=sessionStorage.getItem('tt.returnProgram')
+  sessionStorage.removeItem('tt.returnProgram')
+  if(new URLSearchParams(location.search).get('auth')==='ok'){
+   if(user&&[1,3,6,7].includes(toolsPaths.indexOf(next))&&visible.some(r=>r.id===id))work().selected=id
+   history.replaceState(null,'',validPaths.has(next)?next:'/')
+  }
  }catch{}
  resolveRoute()
  addEventListener('popstate',resolveRoute)
@@ -44,14 +54,16 @@ function resolveRoute(){
   if(dest==='/workspace')return openTool(2)
   if(dest==='/reports')return openTool(6)
   if(toolsPaths.indexOf(dest)>0)return openTool(toolsPaths.indexOf(dest))
-  if(dest==='/'){go('All Programs');window.scrollTo(0,0)}
+  if(dest!=='/')history.replaceState(null,'','/')
+  go('All Programs');window.scrollTo(0,0)
  }finally{navigating=false}
 }
 function openRecovery(){navigate('/account/recovery');if(!user)return login();dashboard(5,true);recover()}
 function dataLabel(){
+ if(dataState.demo)return 'Demo · fictional data'
  return !navigator.onLine?'Offline':!visible.length?'Update unavailable':dataState.stale||dataState.fallback?'Cached data':'Live data'
 }
 function paintData(){
  $('dataStatus').textContent=dataLabel()
- $('retryData').hidden=dataLabel()==='Live data'
+ $('retryData').hidden=dataState.demo||dataLabel()==='Live data'
 }

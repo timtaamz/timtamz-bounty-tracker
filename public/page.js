@@ -71,6 +71,10 @@ function paint(){
  langButton.textContent=id?'English':'Indonesia'
  themeButton.textContent=id?(dark?'Mode terang':'Mode gelap'):(dark?'Light mode':'Dark mode')
 }
-langButton.onclick=()=>{id=!id;paint()}
-themeButton.onclick=()=>{dark=!dark;paint()}
+function saveAppearance(){
+ try{localStorage.setItem('tt.public.appearance',JSON.stringify({lang:id?'id':'en',dark}))}catch{}
+ paint()
+}
+langButton.onclick=()=>{id=!id;saveAppearance()}
+themeButton.onclick=()=>{dark=!dark;saveAppearance()}
 paint()

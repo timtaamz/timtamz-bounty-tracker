@@ -338,7 +338,29 @@ function validPrefs(p){
 for(const [a,b] of plannerLabels)translations.set(a,b)
 for(const [a,b] of labelsV2)translations.set(a,b)
 for(const [a,b] of readerLabels)translations.set(a,b)
-for(const row of `Timtamz • Bounty Tracker|Timtamz • Bounty Tracker
+for(const row of `Check the listed contact, then save the review or start a report.|Periksa kontak yang tercantum, lalu simpan hasilnya atau mulai susun laporan.
+Find a program and open its details or contact.|Cari program untuk melihat detail atau kontaknya.
+Review the draft and copy it into Gmail. Only log a report after sending it yourself.|Periksa draf, lalu salin ke Gmail. Catat laporan setelah kamu mengirimnya sendiri.
+Filter the snapshot and save a reusable search.|Saring data dan simpan pencarian untuk dipakai lagi.
+Clean text or check dates and fees. Only the scratchpad is stored.|Rapikan teks atau hitung selisih tanggal dan biaya. Hanya teks kerja yang disimpan.
+Log a report you already submitted. Paid entries appear in Earnings.|Catat laporan yang sudah kamu kirim. Laporan yang sudah dibayar muncul di Penghasilan.
+Choose the program, write the report, then export Markdown or format it for Gmail.|Pilih program, tulis laporan, lalu ekspor sebagai Markdown atau siapkan untuk Gmail.
+Notebook index|Indeks buku catatan
+Unknown · Not verified; unknown does not mean no KYC|Tidak diketahui · Belum diverifikasi. KYC mungkin tetap diperlukan.
+Demo · fictional data|Demo · data fiktif
+Some saved filters are no longer available.|Sebagian filter tersimpan sudah tidak tersedia.
+Use this unlisted contact in the draft?|Gunakan kontak yang tidak tercantum ini di draf?
+Sign-in is unavailable on this server.|Login belum tersedia di server ini.
+No ranked programs available.|Belum ada program dengan skor.
+Select the matching program before saving or building a report.|Pilih program yang cocok sebelum menyimpan atau menyusun laporan.
+This contact is not listed for the selected program. Check the official policy first.|Kontak ini tidak tercantum untuk program terpilih. Cek kebijakan resminya dulu.
+Review added to My Notes|Hasil pemeriksaan ditambahkan ke Catatan Saya
+Note is full.|Catatan sudah penuh.
+Paste an email or reporting URL to compare it with the public catalog.|Tempel email atau URL pelaporan untuk mencocokkannya dengan katalog publik.
+Skip to content|Lewati ke konten
+Offline|Luring
+Public data could not be loaded. Your account data has not been changed.|Data publik gagal dimuat. Data akun kamu tidak berubah.
+Timtamz • Bounty Tracker|Timtamz • Bounty Tracker
 Bounty Tracker|Bounty Tracker
 Defined scope|Scope ditentukan
 Not-Defined|Tidak ditentukan
@@ -394,6 +416,11 @@ Unknown · Not verified|Tidak diketahui · Belum diverifikasi
 Contact unavailable · Not verified|Kontak tidak tersedia · Belum diverifikasi
 Undisclosed · Not verified|Tidak diumumkan · Belum diverifikasi
 Checking data freshness…|Memeriksa umur data…
+Paste an email to find its listed program. Program status does not confirm email delivery.|Tempel email untuk mencari program terkait. Status program tidak menjamin email bisa diterima.
+Listed program matches|Program dengan kontak yang cocok
+No exact match in this snapshot|Kontak tidak ditemukan di data ini
+Select program|Pilih program
+Program status|Status program
 Contact Checker|Pemeriksa Kontak
 Contact type|Jenis kontak
 Policy Search|Pencarian Kebijakan
@@ -549,6 +576,12 @@ function refreshHeader(){
  if(tool===7&&$('review'))$('review').innerHTML=formatted(markdown()||'Your report preview will appear here.')
  }
  document.documentElement.lang=lang
+ for(const option of document.querySelectorAll('option[data-paused]')){
+  const row=find(option.value)
+  if(row)option.textContent=row.name+(lang==='id'?' · Dijeda':' · paused')
+ }
+ refreshSummary()
+ $('language').setAttribute('aria-label',lang.toUpperCase()+' '+(lang==='id'?'Bahasa':'Language'))
  document.querySelectorAll('footer a[href^="/privacy"],footer a[href^="/terms"]').forEach(a=>a.href=a.pathname+'?lang='+lang)
  document.documentElement.classList.toggle('dark',dark)
  const count=user?due().length+notices().filter(n=>!n.read).length:0
@@ -580,12 +613,12 @@ function notificationMenu(){
  return
  }
  const list=notices()
- show('<h2>Notifications</h2><p>Program updates · '+escapeText(displayName())+'</p>'+list.map((n,i)=>{
+ show('<h2>Notifications</h2><p>Program updates · '+literal(displayName())+'</p>'+list.map((n,i)=>{
  const label={new:'New program',reward:'Reward updated',report:'Report updated'}[n.kind]
   const program=find(n.id)
   const change=changeLog.find(c=>c.slug===n.id&&c.type===n.kind&&(!n.event||n.event===eventKey(c)))
   const text=n.kind==='report'?n.reply+' · '+n.outcome:n.kind==='reward'&&change?moneyFmt(change.before,change.currency)+' → '+moneyFmt(change.after,change.currency):program?program.scope:''
- return '<button class="notice" data-notice="'+i+'" aria-pressed="'+(!n.read)+'">'+icon(({new:'star',reward:'up',report:'book'})[n.kind])+'<span><b>'+label+'</b><small>'+(program?esc(program.name):'—')+' · '+text+'</small><em>'+(n.read?'Read':'Unread')+'</em></span></button>'
+ return '<button class="notice" data-notice="'+i+'" aria-pressed="'+(!n.read)+'">'+icon(({new:'star',reward:'up',report:'book'})[n.kind])+'<span><b>'+label+'</b><small>'+(program?companyText(program):'—')+' · '+esc(text)+'</small><em>'+(n.read?'Read':'Unread')+'</em></span></button>'
  }).join('')+'<button id="markAll">Mark all as read</button>')
  if(due().length)$('inside').querySelector('p').insertAdjacentHTML('afterend',deskBtn(2,'Reminders due · '+due().length))
  dialog.className='menu notices'
@@ -598,12 +631,18 @@ function notificationMenu(){
 }
 $('bell').onclick=notificationMenu
 async function startNotebook(){
- $('boot').remove()
+ document.querySelector('.skipLink').onclick=e=>{
+  e.preventDefault()
+  const main=$('content')
+  main.tabIndex=-1;main.focus();main.scrollIntoView()
+ }
  render();startV2();bootReader();character()
  $('retryData').onclick=()=>location.reload()
  addEventListener('online',paintData);addEventListener('offline',paintData)
  paintData()
+ const finishBoot=()=>{window.removeEventListener('error',onStartupError);$('boot')?.remove()}
  if(!visible.length){
+  document.body.classList.add('unavailable')
   blocked=true
   $('groups').inert=true
   $('filters').inert=true
@@ -615,16 +654,20 @@ async function startNotebook(){
   $('numbers').replaceChildren()
   $('target').replaceChildren()
   $('count').textContent='—'
-  $('list').innerHTML='<div role="alert">Update unavailable</div>'
-  $('account').onclick=loadError
-  localize()
+  $('list').innerHTML='<div role="alert">Public data could not be loaded. Your account data has not been changed.</div>'
+  $('account').disabled=true
+  $('bell').disabled=true
+  $('dock').inert=true
+  $('switcher').disabled=true
+  $('retryData').hidden=false
+  localize();finishBoot()
   return
  }
  const main=document.querySelector('main')
- main.inert=true
- try{await loadAccount()}catch{blocked=true;loadError()}finally{main.inert=false}
+ main.inert=true;document.querySelector('header').inert=true
+ try{await loadAccount()}catch{blocked=true;loadError()}finally{main.inert=false;document.querySelector('header').inert=false}
  render();paintDock();localize()
  if(!blocked)bootRoutes()
- document.body.dataset.ready='true'
+ document.body.dataset.ready='true';finishBoot()
 }
-startNotebook()
+startNotebook().catch(bootFailure)
