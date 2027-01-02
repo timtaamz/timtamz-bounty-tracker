@@ -113,7 +113,7 @@ const categories=['Programs','Workspace','Reports','Dashboard','Account']
 const privateAction=fn=>()=>user?fn():login(fn)
 const runTool=i=>()=>openTool(i)
 const groups=[
- [['All Programs',runTool(0)],['Watchlist',()=>dashboard(1)],['Compare programs',()=>explain(visible[0])],['Reward Changes',()=>go('Reward Changes')],['Recently Added',()=>go('Recently Added')],['Community Flags',()=>go('Community Flags')]],
+ [['All Programs',runTool(0)],['Watchlist',()=>dashboard(1)],['Compare programs',()=>explain(visible.find(r=>r.score!==null))],['Reward Changes',()=>go('Reward Changes')],['Recently Added',()=>go('Recently Added')],['Paused',()=>go('Paused')],['Community Flags',()=>go('Community Flags')]],
  [['My Notes',()=>go('My Notes')],...[1,2,4,5].map(i=>[toolNames[i],runTool(i)]),['Recently viewed',privateAction(recent)]],
  [7,3,6].map(i=>[toolNames[i],runTool(i)]),
  deskNames.slice(0,5).map((name,i)=>[name,()=>dashboard(i)]),
@@ -153,7 +153,7 @@ function settings(){
  const v=extras().view
  show('<h2>Settings</h2><p>'+(user?escapeText(displayName())+' · '+providers[account.provider]:'Guest')+'</p>'+[['compact','Compact mode'],['reduce','Reduce motion']].map(([k,s])=>'<label class="pref"><input type="checkbox" id="'+k+'" '+(v[k]?'checked':'')+'>'+s+'</label>').join('')+pair('Ctrl / ⌘ + K','Command palette')+pair('/','Search programs')+pair('Alt + N','Quick actions')+pair('Ctrl + Z / Y','Undo / Redo')+actions(btn('Quick tour','tourBtn')+btn('Done','settingsDone',true)))
  for(const k of ['compact','reduce'])$(k).onchange=e=>{v[k]=e.target.checked;paintDock();if(user)persist();else try{localStorage.setItem('tt.guest.view',JSON.stringify(v))}catch{}}
- $('settingsDone').onclick=()=>dialog.close();$('tourBtn').onclick=tour
+ $('settingsDone').onclick=()=>dialog.close();$('tourBtn').onclick=()=>tour()
 }
 function tour(i=0){
  const steps=[['Programs','Open a program to compare policies or save a note.'],['Workspace','Use the command palette to jump between tools.'],['Reports','Write a draft, format it, then log a submitted report. Nothing is sent.'],['Dashboard','Sign in to track reminders and payments. Your progress syncs to your account.']]
@@ -271,19 +271,4 @@ function conflict(){
  $('refreshProfile').onclick=()=>{if(confirm('Discard local edits and reload?')){confirmed=revision;clearTimeout(writeJob);writeJob=null;location.reload()}}
  toast('This profile changed on another device. Export your edits before reloading.')
 }
-const portrait=document.querySelector('.doodle img')
-const sprite=portrait.src
-let drawn=''
-async function character(){
- const still=document.body.classList.contains('reduced')||matchMedia('(prefers-reduced-motion: reduce)').matches
- if(!drawn){
- try{
- const src=sprite.startsWith('data:')?atob(sprite.split(',')[1]):await (await fetch(sprite)).text()
- drawn=src.replace(/<animateTransform[^>]*\/>/g,'')
- }catch{return}
- }
- const blink='<g opacity="0"><animate attributeName="opacity" dur="5.3s" values="0;0;1;1;0;0" keyTimes="0;0.66;0.671;0.685;0.695;1" repeatCount="indefinite"/><g transform="rotate(-21 1377 265)"><ellipse cx="1377" cy="265" rx="12" ry="13" fill="#ebc9b5"/><path d="M1368 265q9 6 18 0" stroke="#292323" stroke-width="4" fill="none"/></g><g transform="rotate(-21 1448 238)"><ellipse cx="1448" cy="238" rx="12" ry="13" fill="#efd3c0"/><path d="M1439 238q9 6 18 0" stroke="#292323" stroke-width="4" fill="none"/></g></g>'
- const svg=still?drawn:drawn.replace('</svg>',blink+'</svg>')
- portrait.src='data:image/svg+xml;base64,'+btoa(svg)
-}
-matchMedia('(prefers-reduced-motion: reduce)').addEventListener('change',character)
+function character(){}

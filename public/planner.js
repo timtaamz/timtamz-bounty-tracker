@@ -46,7 +46,7 @@ function mountPlanner(){
  if(updates.length)$('planner').insertAdjacentHTML('beforeend',panel('Reward Changes',updates.map(c=>pair(esc(c.company+' · '+c.date),esc(moneyFmt(c.before,c.currency)+' → '+moneyFmt(c.after,c.currency)))).join('')))
  }else [null,watchPage,calendar,earnings,statistics,privacy][deskPage]()
 }
-function tile(label,value,i){return '<button data-desk="'+i+'"><span>'+label+'</span><b>'+value+'</b></button>'}
+function tile(label,value,i){if(i===deskPage)return '<div class="readTile"><span>'+label+'</span><b>'+value+'</b></div>';return '<button data-desk="'+i+'"><span>'+label+'</span><b>'+value+'</b></button>'}
 function watchPage(){
  const w=planner().watch
  $('planner').innerHTML='<article><h3>Watchlist · '+w.length+'</h3><p class="muted">Watch a program in its details or add it here.</p><div class="quick"><select id="watchPick" aria-label="Program">'+programs(w[0])+'</select>'+btn('Watch changes','watchAdd',true)+'</div></article><div class="notecards">'+w.map(id=>{

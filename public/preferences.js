@@ -345,6 +345,18 @@ Not-Defined|Tidak ditentukan
 Not defined|Tidak ditentukan
 day at snapshot|hari saat snapshot
 Pending sync|Menunggu sinkronisasi
+Fee from 0 to 100%. Use up to two decimal places.|Biaya 0 sampai 100%. Gunakan maksimal dua angka desimal.
+Storage unavailable or invalid. Export before closing.|Penyimpanan bermasalah. Ekspor sebelum menutup.
+Storage unavailable. Nothing changed.|Penyimpanan tidak tersedia. Data tetap sama.
+Add a personal note on a program to see it here.|Tulis catatan pada sebuah program agar muncul di sini.
+Enter a reminder and a valid date.|Isi pengingat dan tanggal yang valid.
+Totals include hidden records. Only public programs have details.|Total mencakup data tersembunyi. Hanya program publik yang memiliki rincian.
+Clear filters|Hapus filter
+View saved|Tampilan tersimpan
+Reminder saved|Pengingat disimpan
+Program saved|Program disimpan
+Bookmark removed|Penanda dihapus
+Copy request|Salin permintaan
 Last successful sync|Sinkronisasi terakhir berhasil
 Profile unavailable|Profil tidak tersedia
 Saving disabled. Your existing data has not been replaced.|Penyimpanan dinonaktifkan. Data lama tetap utuh.

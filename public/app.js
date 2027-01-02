@@ -76,12 +76,12 @@ function drawList(){
  const currency=$('currency').value
  if(currency && r.currency!==currency || (choice==='reward'||currency)&&r.max==null)return false
  if(tab==='Recently Added'&&!newEnough(r.added,7)||change&&r.old==null||tab==='Paused'&&r.status!=='Paused'||tab==='My Notes'&&!notes[r.id]?.note||tab==='Saved Programs'&&!notes[r.id]?.saved)return false
- return (r.name+' '+r.id+' '+r.scope+' '+r.url+' '+(notes[r.id]?.note||'')).toLowerCase().includes(q)&&(!safe||safe===r.safe)&&(!kyc||kyc===r.kyc)&&(!reward||(reward==='Published'?r.max:reward==='Undisclosed'?!r.max:r.currency==='USD'&&r.max>=5000))&&(!scope||r.scope.includes(scope))&&(!status||status===r.status)&&(!score||r.score!==null&&(score==='Below 75'?r.score<75:r.score>=parseInt(score)))
+ return (r.name+' '+r.id+' '+r.scope+' '+(r.scopeDetail||'')+' '+r.url+' '+(notes[r.id]?.note||'')).toLowerCase().includes(q)&&(!safe||safe===r.safe)&&(!kyc||kyc===r.kyc)&&(!reward||(reward==='Published'?r.max:reward==='Undisclosed'?!r.max:r.currency==='USD'&&r.max>=5000))&&(!scope||r.scope===scope)&&(!status||status===r.status)&&(!score||r.score!==null&&(score==='Below 75'?r.score<75:r.score>=parseInt(score)))
  })
  const sorts=[byScore,(a,b)=>String(b.added).localeCompare(String(a.added)),(a,b)=>(a.max==null)-(b.max==null)||a.currency.localeCompare(b.currency)||b.max-a.max,(a,b)=>a.name.localeCompare(b.name),(a,b)=>String(b.lastChecked).localeCompare(String(a.lastChecked))]
  list.sort(sorts[flags?3:$('sort').selectedIndex])
  $('sort').disabled=flags
- filters[5].disabled=flags
+ for(const i of [0,1,2,3,5])filters[i].disabled=flags
  filters[4].disabled=tab==='Paused'
  filters.forEach(x=>x.classList.toggle('on',!!x.value))
  $('count').textContent=(['My Notes','Saved Programs'].includes(tab)?tab+' · ':'')+list.length+' '+(list.length===1?'entry':'entries')
@@ -156,7 +156,7 @@ document.addEventListener('click',e=>{
  if(!el)return
  const {go:to,save,open}=el.dataset
  if(to)return go(to)
- if(open)return detail(find(open))
+ if(open&&find(open))return detail(find(open))
  const toggle=()=>{checkpoint();update(find(save),personal(find(save)),notes[save]?.note||'',!notes[save]?.saved)}
  if(!user)return login(toggle)
  toggle()

@@ -58,9 +58,10 @@ function openTool(n,id){
  render()
  window.scrollTo(0,0)
  if(!n)return
+ const help=['','Check the listed contact, then save the review or start a report.','Find a program and open its details or contact.','Review the draft and copy it into Gmail. Only log a report after sending it yourself.','Filter the snapshot and save a reusable search.','Clean text or check dates and fees. Only the scratchpad is stored.','Log a report you already submitted. Paid entries appear in Earnings.','Choose the program, write the report, then export Markdown or format it for Gmail.']
  const personalOnly=[3,6,7].includes(n)
  const picker=[1,3,6,7].includes(n)
- $('workspace').innerHTML='<div class="dashhead"><div><div class="line">Notebook / 0'+(n+1)+' · Workspace</div><h1>'+toolNames[n]+'</h1></div>'+(picker?'<label>Program<select id="program">'+programs(work().selected)+'</select></label>':'')+'</div><div class="strip"><span id="autosave">'+(user?saveLabel+' · '+escapeText(displayName()):'Guest · Sign in for personal data')+'</span><span>Keep sensitive details out of drafts. Nothing is sent automatically.</span></div><div id="surface"></div>'
+ $('workspace').innerHTML='<div class="dashhead"><div><div class="line">Notebook / 0'+(n+1)+' · Workspace</div><h1>'+toolNames[n]+'</h1></div>'+(picker?'<label>Program<select id="program">'+programs(work().selected)+'</select></label>':'')+'</div><div class="strip"><span id="autosave">'+(user?saveLabel+' · '+escapeText(displayName()):'Guest · Sign in for personal data')+'</span><span>Keep sensitive details out of drafts. Nothing is sent automatically.</span></div><p class="stepHelp">'+help[n]+'</p><div id="surface"></div>'
  if(picker)$('program').onchange=e=>openTool(n,e.target.value)
  if(personalOnly&&!user){
  $('surface').innerHTML=panel('Your personal workspace','<p>Sign in to use this tool. Drafts and reports sync to your account.</p>'+actions(btn('Sign in to continue','enter',true)))
@@ -191,6 +192,33 @@ function gmail(){
  }
  $('copyRich').onclick=()=>copy(true);$('copyHtml').onclick=()=>copy(false);preview()
 }
+function formatScratchJSON(value, indent = 2) {
+  // Preserve numeric literals, key order and escaped string content.
+  JSON.parse(value)
+  const gap = ' '.repeat(indent),
+    tokens = value.match(/"(?:\\.|[^"\\])*"|[^\s\[\]{}:,"]+|[\[\]{}:,]/g)
+  let depth = 0,
+    out = ''
+  const newline = () => '\n' + gap.repeat(depth)
+  for (let i = 0; i < tokens.length; i++) {
+    const token = tokens[i]
+    if (token === '{' || token === '[') {
+      out += token
+      if (tokens[i + 1] === (token === '{' ? '}' : ']')) out += tokens[++i]
+      else {
+        depth++
+        out += newline()
+      }
+    } else if (token === '}' || token === ']') {
+      depth--
+      out += newline() + token
+    } else if (token === ',') out += ',' + newline()
+    else if (token === ':') out += ': '
+    else out += token
+  }
+  return out
+}
+
 function toolbox(){
  $('surface').innerHTML=two(panel('Text workbench',area('scratch','Working text',work().scratch,9)+'<p id="counts"></p>'+actions(btn('Remove duplicates','dedup')+btn('Trim lines','trimLines')+btn('Pretty JSON','json')+btn('Clear','clearText'))),panel('Date & payout helpers',input('dateA','Start date',today(),'date')+input('dateB','End date',today(),'date')+'<p id="days"></p>'+input('gross','Reward in USD','100','number')+input('fee','Fee (%)','0','number')+'<p id="net"></p>'))
  const s=$('scratch')
@@ -198,7 +226,7 @@ function toolbox(){
  s.oninput=count;count()
  $('dedup').onclick=()=>{s.value=[...new Set(s.value.split('\n'))].join('\n');count()}
  $('trimLines').onclick=()=>{s.value=s.value.split('\n').map(x=>x.trim()).join('\n');count()}
- $('json').onclick=()=>{try{s.value=JSON.stringify(JSON.parse(s.value),null,2);count()}catch{toast('Invalid JSON. Text unchanged.')}}
+ $('json').onclick=()=>{try{s.value=formatScratchJSON(s.value);count()}catch{toast('Invalid JSON. Text unchanged.')}}
  $('clearText').onclick=()=>{s.value='';count()}
  function calc(){
  const diff=($('dateB').valueAsNumber-$('dateA').valueAsNumber)/86400000
